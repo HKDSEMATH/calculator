@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-HK">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#18222b">
+    <meta name="description" content="Casio fx-50FH II 課堂計算機及程式示範模擬器">
+    <title>fx-50FH II 課堂計算機</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script defer src="js/tokens.js"></script>
+    <script defer src="js/lcd.js"></script>
+    <script defer src="js/math_engine.js"></script>
+    <script defer src="js/interpreter.js"></script>
+    <script defer src="js/presets.js"></script>
+    <script defer src="js/storage.js"></script>
+    <script defer src="js/app.js"></script>
+  </head>
+  <body>
+    <header class="classroom-toolbar" aria-label="課堂工具列">
+      <a class="brand-lockup" href="#app-shell" aria-label="fx-50FH II 課堂計算機首頁">
+        <span class="brand-mark" aria-hidden="true">fx</span>
+        <span class="brand-copy"><strong>fx-50FH II</strong><small>CLASSROOM SIMULATOR</small></span>
+      </a>
+      <nav class="toolbar-actions" aria-label="課堂顯示設定">
+        <button id="btn-teaching-mode" class="toolbar-button" type="button" aria-pressed="false">
+          <span class="toolbar-icon teaching-icon" aria-hidden="true">◎</span><span>教學模式 · 按鍵紅框</span>
+        </button>
+        <button id="btn-keymap" class="toolbar-button" type="button" aria-haspopup="dialog">
+          <span class="toolbar-icon" aria-hidden="true">⌨</span><span>自訂鍵盤</span>
+        </button>
+        <button id="btn-projection" class="toolbar-button" type="button" aria-pressed="false">
+          <span class="toolbar-icon" aria-hidden="true">▣</span><span>投影佈局</span>
+        </button>
+        <button id="btn-sound" class="toolbar-button" type="button" aria-pressed="false">
+          <span class="toolbar-icon" aria-hidden="true">♫</span><span>音效</span>
+        </button>
+        <button id="btn-clean-mode" class="toolbar-button" type="button" aria-pressed="false">
+          <span class="toolbar-icon" aria-hidden="true">◐</span><span>純淨模式</span>
+        </button>
+        <button id="btn-studio" class="toolbar-button studio-launch" type="button" aria-haspopup="dialog">
+          <span class="toolbar-icon" aria-hidden="true">▤</span><span>Program Studio · 編輯程式</span>
+        </button>
+        <button id="btn-preset-library" class="toolbar-button preset-library-launch" type="button" aria-haspopup="dialog" aria-controls="preset-library-modal">
+          <span class="toolbar-icon" aria-hidden="true">▦</span><span>程式庫 · 一鍵注入</span>
+        </button>
+        <button id="btn-lock" class="toolbar-button lock-button" type="button" aria-pressed="false" aria-label="鎖定畫面">
+          <span class="toolbar-icon" aria-hidden="true">♙</span><span>鎖定畫面</span>
+        </button>
+      </nav>
+    </header>
+
+    <main id="app-shell" class="app-shell">
+      <section id="calculator-body" class="calculator-body" aria-label="Casio fx-50FH II 計算機">
+        <div class="faceplate-topline">
+          <div class="casio-wordmark">CASIO</div>
+          <div class="model-mark"><strong>fx-50FH II</strong><span>FRACTION / SCIENTIFIC CALCULATOR</span></div>
+        </div>
+
+        <section class="lcd-frame" aria-label="雙行液晶顯示屏">
+          <canvas id="lcd" class="lcd-canvas" width="588" height="245" aria-hidden="true"></canvas>
+          <div class="lcd-bezel lcd-text-mirror">
+            <div id="lcd-indicators" class="lcd-indicators" aria-label="計算機狀態指示">
+              <span data-indicator="S" aria-label="Shift">S</span>
+              <span data-indicator="A" aria-label="Alpha">A</span>
+              <span data-indicator="M" aria-label="Memory">M</span>
+              <span data-indicator="D" aria-label="Degrees">D</span>
+              <span data-indicator="R" aria-label="Radians">R</span>
+              <span data-indicator="G" aria-label="Gradians">G</span>
+              <span data-indicator="FIX">FIX</span>
+              <span data-indicator="SCI">SCI</span>
+              <span data-indicator="CMPLX">CMPLX</span>
+              <span data-indicator="SD">SD</span>
+              <span data-indicator="REG">REG</span>
+              <span data-indicator="BASE">BASE</span>
+              <span data-indicator="Disp">Disp</span>
+            </div>
+            <div class="lcd-display">
+              <div id="lcd-top" class="lcd-line lcd-input" aria-live="polite" aria-label="輸入及提示">&nbsp;</div>
+              <div id="lcd-bottom" class="lcd-line lcd-result" aria-live="polite" aria-label="計算結果">0.</div>
+            </div>
+          </div>
+        </section>
+
+        <section id="calc-keypad" class="calc-keypad" aria-label="計算機按鍵">
+          <div class="control-row" aria-label="控制按鍵">
+            <button class="key key-shift" type="button" data-key="SHIFT" aria-label="SHIFT"><span class="key-main">SHIFT</span></button>
+            <button class="key key-alpha" type="button" data-key="ALPHA" aria-label="ALPHA"><span class="key-main">ALPHA</span></button>
+            <div class="replay-cluster" role="group" aria-label="REPLAY 方向鍵">
+              <span class="replay-caption">REPLAY</span>
+              <button class="key key-nav nav-up" type="button" data-key="REPLAY_UP" aria-label="REPLAY 上">▲</button>
+              <button class="key key-nav nav-left" type="button" data-key="REPLAY_LEFT" aria-label="REPLAY 左">◀</button>
+              <button class="key key-nav nav-center" type="button" data-key="REPLAY_CENTER" aria-label="REPLAY 確定">●</button>
+              <button class="key key-nav nav-right" type="button" data-key="REPLAY_RIGHT" aria-label="REPLAY 右">▶</button>
+              <button class="key key-nav nav-down" type="button" data-key="REPLAY_DOWN" aria-label="REPLAY 下">▼</button>
+            </div>
+            <button class="key key-control" type="button" data-key="MODE"><span class="key-secondary secondary-shift">SETUP</span><span class="key-main">MODE</span></button>
+            <button class="key key-on" type="button" data-key="ON"><span class="key-main">ON</span></button>
+          </div>
+
+          <div class="function-top-grid" aria-label="程式及倒數按鍵">
+            <button class="key key-function key-program" type="button" data-key="Prog"><span class="key-secondary secondary-shift">EXIT</span><span class="key-main">Prog</span></button>
+            <button class="key key-function key-program" type="button" data-key="FMLA"><span class="key-main">FMLA</span></button>
+            <span class="keypad-gap" aria-hidden="true"></span><span class="keypad-gap" aria-hidden="true"></span>
+            <button class="key key-function" type="button" data-key="inv"><span class="key-secondary secondary-shift">x!</span><span class="key-secondary secondary-logic">LOGIC</span><span class="key-main">x⁻¹</span></button>
+            <button class="key key-function" type="button" data-key="x3"><span class="key-secondary secondary-shift">³√</span><span class="key-main">x³</span></button>
+          </div>
+
+          <div class="function-grid" aria-label="科學函數按鍵">
+            <button class="key key-function" type="button" data-key="ab/c"><span class="key-secondary secondary-shift">d/c</span><span class="key-main">a b/c</span></button>
+            <button class="key key-function" type="button" data-key="sqrt"><span class="key-main">√</span></button>
+            <button class="key key-function" type="button" data-key="x2"><span class="key-secondary secondary-base">DEC</span><span class="key-main">x²</span></button>
+            <button class="key key-function" type="button" data-key="pow"><span class="key-secondary secondary-shift">ˣ√</span><span class="key-secondary secondary-base">HEX</span><span class="key-main">^</span></button>
+            <button class="key key-function" type="button" data-key="log"><span class="key-secondary secondary-shift">10ˣ</span><span class="key-secondary secondary-base">BIN</span><span class="key-main">log</span></button>
+            <button class="key key-function" type="button" data-key="ln"><span class="key-secondary secondary-shift">eˣ</span><span class="key-secondary secondary-base">OCT</span><span class="key-secondary secondary-alpha">e</span><span class="key-main">ln</span></button>
+
+            <button class="key key-function" type="button" data-key="neg"><span class="key-secondary secondary-purple">∠</span><span class="key-secondary secondary-alpha">A</span><span class="key-main">(−)</span></button>
+            <button class="key key-function" type="button" data-key="dms"><span class="key-secondary secondary-shift">←</span><span class="key-secondary secondary-alpha">B</span><span class="key-main">° ′ ″</span></button>
+            <button class="key key-function" type="button" data-key="hyp"><span class="key-secondary secondary-alpha">C</span><span class="key-main">hyp</span></button>
+            <button class="key key-function" type="button" data-key="sin"><span class="key-secondary secondary-shift">sin⁻¹</span><span class="key-secondary secondary-alpha">D</span><span class="key-main">sin</span></button>
+            <button class="key key-function" type="button" data-key="cos"><span class="key-secondary secondary-shift">cos⁻¹</span><span class="key-secondary secondary-alpha">E</span><span class="key-main">cos</span></button>
+            <button class="key key-function" type="button" data-key="tan"><span class="key-secondary secondary-shift">tan⁻¹</span><span class="key-secondary secondary-alpha">F</span><span class="key-main">tan</span></button>
+
+            <button class="key key-function" type="button" data-key="RCL"><span class="key-secondary secondary-shift">STO</span><span class="key-main">RCL</span></button>
+            <button class="key key-function" type="button" data-key="ENG"><span class="key-secondary secondary-shift">←</span><span class="key-secondary secondary-purple secondary-label-lower">i</span><span class="key-main">ENG</span></button>
+            <button class="key key-function" type="button" data-key="lparen"><span class="key-secondary secondary-shift">%</span><span class="key-secondary secondary-purple secondary-label-lower">arg</span><span class="key-main">(</span></button>
+            <button class="key key-function" type="button" data-key="rparen"><span class="key-secondary secondary-shift">Abs</span><span class="key-secondary secondary-alpha">X</span><span class="key-main">)</span></button>
+            <button class="key key-function" type="button" data-key="comma"><span class="key-secondary secondary-shift">:</span><span class="key-secondary secondary-alpha">Y</span><span class="key-secondary secondary-purple secondary-label-lower">Conjg</span><span class="key-main">,</span></button>
+            <button class="key key-function" type="button" data-key="M+"><span class="key-secondary secondary-shift">M−</span><span class="key-secondary secondary-alpha">M</span><span class="key-secondary secondary-blue secondary-label-lower">DT / CL</span><span class="key-main">M+</span></button>
+          </div>
+
+          <div class="number-grid" aria-label="數字及運算按鍵">
+            <button class="key key-number" type="button" data-key="7"><span class="key-secondary secondary-memory">CONST</span><span class="key-main">7</span></button>
+            <button class="key key-number" type="button" data-key="8"><span class="key-main">8</span></button>
+            <button class="key key-number" type="button" data-key="9"><span class="key-secondary secondary-memory">CLR</span><span class="key-main">9</span></button>
+            <button class="key key-utility" type="button" data-key="DEL"><span class="key-secondary secondary-shift">INS</span><span class="key-main">DEL</span></button>
+            <button class="key key-utility key-clear" type="button" data-key="AC"><span class="key-secondary secondary-shift">OFF</span><span class="key-main">AC</span></button>
+
+            <button class="key key-number" type="button" data-key="4"><span class="key-main">4</span></button>
+            <button class="key key-number" type="button" data-key="5"><span class="key-main">5</span></button>
+            <button class="key key-number" type="button" data-key="6"><span class="key-main">6</span></button>
+            <button class="key key-operator" type="button" data-key="mul"><span class="key-secondary secondary-shift">nPr</span><span class="key-main">×</span></button>
+            <button class="key key-operator" type="button" data-key="div"><span class="key-secondary secondary-shift">nCr</span><span class="key-main">÷</span></button>
+
+            <button class="key key-number" type="button" data-key="1"><span class="key-secondary secondary-blue">S-SUM</span><span class="key-main">1</span></button>
+            <button class="key key-number" type="button" data-key="2"><span class="key-secondary secondary-blue">S-VAR</span><span class="key-main">2</span></button>
+            <button class="key key-number" type="button" data-key="3"><span class="key-secondary secondary-blue">P-CMD</span><span class="key-main">3</span></button>
+            <button class="key key-operator" type="button" data-key="add"><span class="key-secondary secondary-shift">Pol</span><span class="key-secondary secondary-purple secondary-label-lower">►r∠θ</span><span class="key-main">+</span></button>
+            <button class="key key-operator" type="button" data-key="sub"><span class="key-secondary secondary-shift">Rec</span><span class="key-secondary secondary-purple secondary-label-lower">►a+bi</span><span class="key-main">−</span></button>
+
+            <button class="key key-number" type="button" data-key="0"><span class="key-secondary secondary-shift">Rnd</span><span class="key-main">0</span></button>
+            <button class="key key-number" type="button" data-key="dot"><span class="key-secondary secondary-shift">Ran#</span><span class="key-main">.</span></button>
+            <button class="key key-number" type="button" data-key="EXP"><span class="key-secondary secondary-shift">π</span><span class="key-main">EXP</span></button>
+            <button class="key key-number key-answer" type="button" data-key="Ans"><span class="key-secondary secondary-shift">DRG►</span><span class="key-main">Ans</span></button>
+            <button class="key key-exe" type="button" data-key="EXE"><span class="key-secondary secondary-shift">Re⇔Im</span><span class="key-main">EXE</span></button>
+          </div>
+        </section>
+      </section>
+
+      <aside id="side-panel" class="side-panel" aria-label="教學及測試工作區">
+        <section class="panel-card teaching-card">
+          <div class="panel-heading">
+            <div><p class="eyebrow">CLASSROOM · LIVE</p><h2>按鍵示範</h2></div>
+            <span class="live-pill"><span aria-hidden="true"></span>即時</span>
+          </div>
+          <output id="keystroke-last" class="keystroke-last" aria-live="polite">按下計算機按鍵，輸入記錄會在此顯示。</output>
+          <div class="panel-button-row log-controls">
+            <button id="btn-log-pause" class="small-button" type="button" aria-pressed="false"><span aria-hidden="true">Ⅱ</span><span class="btn-text">暫停記錄</span></button>
+            <button id="btn-log-delete-last" class="small-button" type="button" title="只刪除紀錄；實際輸入請用 DEL 修正" disabled><span aria-hidden="true">⌫</span>刪紀錄末鍵</button>
+            <button id="btn-log-undo" class="small-button" type="button" title="復原最近一次刪除或清空紀錄，不改動計算器" disabled><span aria-hidden="true">↶</span>復原刪除</button>
+            <button id="btn-log-break" class="small-button" type="button"><span aria-hidden="true">¶</span>分段</button>
+            <button id="btn-log-latest" class="small-button" type="button" hidden><span aria-hidden="true">↓</span>回到最新</button>
+            <button id="btn-log-clear" class="small-button quiet-button" type="button"><span aria-hidden="true">✕</span>清除紀錄</button>
+          </div>
+          <div class="log-options">
+            <label><input id="chk-log-autoclear" type="checkbox">AC／ON 清紀錄</label>
+            <label><input id="chk-log-syncdel" type="checkbox">DEL 同步紀錄</label>
+          </div>
+          <div id="keystroke-log" class="keystroke-log" role="log" aria-live="polite" aria-label="按鍵記錄" tabindex="0">
+            <span class="log-empty">按下計算機按鍵，輸入記錄會在此顯示。</span>
+          </div>
+          <div id="teaching-hint-card" class="teaching-hint-card" aria-live="polite">
+            <span class="hint-icon" aria-hidden="true">✦</span><span>提示及程式輸入指引會在此顯示。</span>
+          </div>
+        </section>
+        <section id="var-watcher" class="panel-card watcher-card" aria-label="變數監察">
+          <div class="panel-heading compact-heading"><div><p class="eyebrow">MEMORY · WATCH</p><h2>變數監察</h2></div><span class="watcher-badge">COMP</span></div>
+          <div class="variable-grid">
+            <div class="variable-cell"><span>A</span><output data-var="A">0</output></div>
+            <div class="variable-cell"><span>B</span><output data-var="B">0</output></div>
+            <div class="variable-cell"><span>C</span><output data-var="C">0</output></div>
+            <div class="variable-cell"><span>D</span><output data-var="D">0</output></div>
+            <div class="variable-cell"><span>X</span><output data-var="X">0</output></div>
+            <div class="variable-cell"><span>Y</span><output data-var="Y">0</output></div>
+            <div class="variable-cell"><span>M</span><output data-var="M">0</output></div>
+            <div class="variable-cell answer-variable"><span>Ans</span><output data-var="Ans">0</output></div>
+          </div>
+          <div class="statistics-row" aria-label="統計模式數據">
+            <span>n <b data-stat="n">—</b></span><span>x̄ <b data-stat="mean">—</b></span><span>σx <b data-stat="sd">—</b></span>
+          </div>
+        </section>
+
+        <section id="quick-test-panel" class="panel-card quick-test-card">
+          <div class="panel-heading compact-heading"><div><p class="eyebrow">PROGRAM · TEST</p><h2>快速批次測試</h2></div><span class="test-icon" aria-hidden="true">▶</span></div>
+          <label class="field-label" for="quick-test-input">測試輸入 <span>逗號或換行分隔</span></label>
+          <textarea id="quick-test-input" rows="3" spellcheck="false" placeholder="例如：1, -3, 2"></textarea>
+          <div class="quick-test-actions"><span class="helper-text">按輸入次序逐項執行</span><button id="btn-quick-test" class="primary-small-button" type="button">測試執行 <span aria-hidden="true">→</span></button></div>
+          <div id="quick-test-output" class="quick-test-output" role="status" aria-live="polite">測試結果會顯示在此。</div>
+        </section>
+        <p class="offline-note"><span aria-hidden="true">◉</span> 離線可用 · 資料只儲存於此裝置</p>
+      </aside>
+
+      <div id="lock-overlay" class="lock-overlay" role="status" aria-live="polite" hidden>
+        <div class="lock-message"><span class="lock-symbol" aria-hidden="true">♙</span><strong>示範畫面已鎖定</strong><span>按右上角「鎖定畫面」即可繼續操作</span></div>
+      </div>
+    </main>
+
+    <div id="studio-modal" class="modal-backdrop studio-backdrop" role="dialog" aria-modal="true" aria-labelledby="studio-title" hidden>
+      <section class="studio-window">
+        <header class="modal-header studio-header">
+          <div class="modal-title-lockup"><span class="modal-icon" aria-hidden="true">▤</span><div><p class="eyebrow">PROGRAM STUDIO</p><h2 id="studio-title">編輯程式</h2></div></div>
+          <div class="studio-header-controls">
+            <label class="select-label" for="studio-mode">模式</label>
+            <select id="studio-mode" aria-label="程式模式"><option>COMP</option><option>CMPLX</option><option>BASE</option><option>SD</option><option>REG</option></select>
+            <label class="select-label" for="studio-angle">角度</label>
+            <select id="studio-angle" aria-label="角度單位"><option>Deg</option><option>Rad</option></select>
+            <button id="btn-studio-close" class="icon-button modal-close" type="button" aria-label="關閉程式編輯器">×</button>
+          </div>
+        </header>
+        <div class="studio-tabs" role="tablist" aria-label="程式槽">
+          <button class="studio-slot-tab is-active" type="button" role="tab" aria-selected="true" data-slot="P1">P1<span class="slot-dot"></span></button>
+          <button class="studio-slot-tab" type="button" role="tab" aria-selected="false" data-slot="P2">P2</button>
+          <button class="studio-slot-tab" type="button" role="tab" aria-selected="false" data-slot="P3">P3</button>
+          <button class="studio-slot-tab" type="button" role="tab" aria-selected="false" data-slot="P4">P4</button>
+          <div class="studio-tabs-meta"><span id="studio-byte-counter">P1 0 bytes · 合計 0 / 680 · 剩 680 bytes</span><span class="byte-gauge" aria-hidden="true"><i></i></span></div>
+        </div>
+        <div class="studio-toolbar" aria-label="程式編輯工具">
+          <div class="snippet-group" aria-label="快速插入程式片段">
+            <span class="tool-caption">快速插入</span>
+            <button class="snippet-btn" type="button" data-insert="?→A:"><span class="snippet-mark">?</span>輸入 A</button>
+            <button class="snippet-btn" type="button" data-insert="ʳ"><span class="snippet-mark">ʳ</span>弧標記</button>
+            <button class="snippet-btn" type="button" data-insert="If :Then :Else :IfEnd"><span class="snippet-mark">IF</span>If 區塊</button>
+            <button class="snippet-btn" type="button" data-insert="While :WhileEnd"><span class="snippet-mark">↻</span>While 迴圈</button>
+            <button class="snippet-btn" type="button" data-insert="For 1→A To :Next"><span class="snippet-mark">↗</span>For 迴圈</button>
+          </div>
+          <label class="unlock-limit"><input id="chk-unlock-680" type="checkbox"><span>解除 Program 680 B 容量限制</span></label>
+        </div>
+        <div class="studio-workspace">
+          <div class="editor-column">
+            <div class="editor-label-row"><label for="studio-code">程式碼 <span class="editor-subtitle">FX-50FH II BASIC</span></label><span id="studio-compliance" class="compliance-badge" role="status">待檢查</span></div>
+            <div class="code-editor-wrap"><div class="line-gutter" aria-hidden="true">1</div><textarea id="studio-code" aria-label="程式碼編輯器" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="在此輸入計算機程式…"></textarea></div>
+            <div class="editor-footer"><span>每行可用 <kbd>:</kbd> 分隔指令</span><span>680 B 上限 · 每列建議 ≤ 300 B</span></div>
+            <output id="studio-error-notice" class="studio-error-notice" role="alert" hidden></output>
+            <div id="studio-issues" class="studio-issues" aria-label="程式問題清單" hidden></div>
+            <div class="editor-split-fields">
+              <div><label for="studio-notes">作者備註 <span>不計入程式容量</span></label><textarea id="studio-notes" rows="2" placeholder="記下解題思路或課堂備註…"></textarea></div>
+              <div><label for="studio-hints">教學提示 <span>示範時顯示</span></label><textarea id="studio-hints" rows="2" placeholder="輸入提示或學生觀察重點…"></textarea></div>
+            </div>
+          </div>
+          <aside class="studio-sidebar" aria-label="程式工具">
+            <section class="studio-tool-card preset-tool-card">
+              <div class="tool-card-heading"><span class="tool-card-icon" aria-hidden="true">▣</span><h3>學校範本</h3></div>
+              <label class="visually-hidden" for="studio-preset-select">選擇程式範本</label>
+              <select id="studio-preset-select"><option value="">選擇程式範本…</option></select>
+              <button id="btn-load-preset" class="outline-button" type="button">載入範本 <span aria-hidden="true">↓</span></button>
+            </section>
+            <section class="studio-tool-card symbol-tool-card">
+              <div class="tool-card-heading"><span class="tool-card-icon" aria-hidden="true">⌘</span><h3>點按插入符號</h3><output id="studio-symbol-count" class="symbol-count"></output></div>
+              <label class="visually-hidden" for="studio-symbol-search">搜尋指令及符號</label>
+              <div class="symbol-search"><span aria-hidden="true">⌕</span><input id="studio-symbol-search" type="search" placeholder="搜尋指令或符號…"></div>
+              <div id="studio-symbol-palette" class="symbol-palette" aria-label="程式符號清單">
+                <span class="palette-empty">輸入關鍵字搜尋指令，或選擇分類。</span>
+              </div>
+              <output id="studio-symbol-inserted" class="symbol-inserted" aria-live="polite"></output>
+            </section>
+          </aside>
+        </div>
+        <footer class="studio-footer">
+          <div class="studio-export-actions"><button id="btn-export-txt" class="footer-action" type="button"><span aria-hidden="true">↓</span>下載文字</button><button id="btn-export-json" class="footer-action" type="button"><span aria-hidden="true">◇</span>匯出備份</button><button id="btn-import-json" class="footer-action" type="button"><span aria-hidden="true">↑</span>匯入備份</button><input id="import-file-input" type="file" accept=".json,application/json" hidden><span class="footer-action-divider" aria-hidden="true"></span><button id="btn-studio-undo" class="footer-action" type="button"><span aria-hidden="true">↶</span>撤銷保存</button></div>
+          <div class="studio-save-actions"><button id="btn-studio-save" class="secondary-button" type="button">保存到 P1–P4</button><button id="btn-studio-save-run" class="primary-button" type="button"><span aria-hidden="true">▶</span>保存並運行</button></div>
+        </footer>
+      </section>
+    </div>
+
+    <div id="keymap-modal" class="modal-backdrop keymap-backdrop" role="dialog" aria-modal="true" aria-labelledby="keymap-title" hidden>
+      <section class="keymap-window">
+        <header class="modal-header">
+          <div class="modal-title-lockup"><span class="modal-icon" aria-hidden="true">⌨</span><div><p class="eyebrow">KEYBOARD SHORTCUTS</p><h2 id="keymap-title">自訂鍵盤</h2></div></div>
+          <button id="btn-keymap-close" class="icon-button modal-close" type="button" aria-label="關閉鍵盤設定">×</button>
+        </header>
+        <p class="keymap-intro">使用電腦鍵盤輸入，或按一下快捷鍵以重新設定。</p>
+        <div id="keymap-list" class="keymap-list" aria-label="鍵盤快捷鍵清單">
+          <div class="keymap-row"><span>執行 / 確認</span><kbd data-keymap="EXE">Enter</kbd></div>
+          <div class="keymap-row"><span>刪除一字</span><kbd data-keymap="DEL">Backspace</kbd></div>
+          <div class="keymap-row"><span>全部清除</span><kbd data-keymap="AC">Esc</kbd></div>
+          <div class="keymap-row"><span>SHIFT 功能</span><kbd data-keymap="SHIFT">Space</kbd></div>
+          <div class="keymap-row"><span>ALPHA 功能</span><kbd data-keymap="ALPHA">V</kbd></div>
+          <div class="keymap-row"><span>程式選單</span><kbd data-keymap="Prog">G</kbd></div>
+          <div class="keymap-row"><span>變數</span><kbd data-keymap="variable">A–D · X · Y · M</kbd></div>
+          <div class="keymap-row"><span>數字及運算子</span><kbd data-keymap="number-operator">0–9 · + − × ÷</kbd></div>
+        </div>
+        <footer class="keymap-footer"><span>快捷鍵只在此頁面生效</span><button id="btn-keymap-reset" class="outline-button" type="button">重設預設</button></footer>
+      </section>
+    </div>
+
+    <div id="preset-library-modal" class="modal-backdrop preset-library-backdrop" role="dialog" aria-modal="true" aria-labelledby="preset-library-title" hidden>
+      <section class="preset-library-window">
+        <header class="modal-header">
+          <div class="modal-title-lockup"><span class="modal-icon" aria-hidden="true">▦</span><div><p class="eyebrow">SCHOOL PROGRAMS · P1–P4</p><h2 id="preset-library-title">程式庫 · 一鍵注入</h2></div></div>
+          <div class="preset-library-controls">
+            <label for="preset-library-slot">注入到</label>
+            <select id="preset-library-slot" aria-label="選擇程式槽"><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select>
+            <button id="btn-preset-library-close" class="icon-button modal-close" type="button" aria-label="關閉程式庫">×</button>
+          </div>
+        </header>
+        <p class="preset-library-intro">選擇一個學校程式，即時注入所選程式槽；原有資料會保留在撤銷記錄中。</p>
+        <div id="preset-library-list" class="preset-library-list" aria-label="15 個學校程式範本"></div>
+      </section>
+    </div>
+  </body>
+</html>
