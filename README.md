@@ -4,6 +4,11 @@ A browser-based classroom simulator of the **CASIO fx-50FH II** programmable sci
 
 **Live site:** <https://hkdsemath.github.io/calculator/>
 
+## Versions
+
+- **V1 — <https://hkdsemath.github.io/calculatorLW/>**: snapshot of the original school preset library.
+- **V2 — <https://hkdsemath.github.io/calculator/>**: current version. The Program Library · One-click Injection is built from the top-level `Programs` folder; the `Group by MC,M-L,LQ` subfolder is excluded.
+
 ## What it does
 
 - Two-line LCD drawn on canvas, matching the glass geometry of the physical unit.
