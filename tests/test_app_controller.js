@@ -546,7 +546,7 @@ function testSessionLogRows() {
 
   toggle('chk-log-autoclear', true);
   app.pressKey('7'); app.pressKey('AC');
-  assert.equal(model.logRows.length, 0, 'AC clears the log when 「AC／ON 清紀錄」 is on');
+  assert.equal(model.logRows.length, 0, 'AC clears the log when 「AC 清紀錄」 is on');
   toggle('chk-log-autoclear', false);
 
   app.pressKey('AC'); click('btn-log-clear');
@@ -571,6 +571,47 @@ function testSessionLogRows() {
   app.pressKey('9', framed);
   assert.equal(framed.classList.contains('is-recent'), true, 'teaching mode frames the latest key');
   assert.equal(framed.dataset.step, String(model.step));
+}
+
+function testOnButtonClearsEverything() {
+  const ids = ['keystroke-log', 'keystroke-last', 'btn-log-pause', 'btn-log-break', 'btn-log-latest',
+    'btn-log-delete-last', 'btn-log-undo', 'btn-log-clear', 'chk-log-autoclear', 'chk-log-syncdel',
+    'teaching-hint-card', 'quick-test-input', 'quick-test-output'];
+  const { app, elements } = makeInteractionApp(ids);
+  const model = app.model;
+  model.settings.teachingMode = false;
+
+  for (const key of ['1', 'add', '2', 'EXE']) app.pressKey(key);
+  assert.ok(model.logRows.length > 0, 'the key log has content before ON');
+  model.state.vars.A = 42;
+  model.state.mode = 'SD';
+  model.logPaused = true;
+  model.shifted = true;
+  model.alpha = true;
+  elements.get('teaching-hint-card').textContent = 'program hint';
+  elements.get('quick-test-input').value = '1,2';
+  elements.get('quick-test-output').textContent = 'Outputs: 5';
+  elements.get('btn-log-pause').setAttribute('aria-pressed', 'true');
+
+  app.pressKey('ON');
+
+  assert.equal(model.logRows.length, 0, 'ON clears the key demonstration log');
+  assert.equal(model.logUndo, null, 'ON clears the log without leaving an undo copy');
+  assert.equal(elements.get('keystroke-last').textContent, '按下計算機按鍵，輸入記錄會在此顯示。');
+  assert.equal(elements.get('keystroke-log').textContent, '按下計算機按鍵，輸入記錄會在此顯示。');
+  assert.equal(model.buffer, '', 'ON clears the calculator entry');
+  assert.equal(model.cursor, 0);
+  assert.equal(elements.get('lcd-top').textContent, '\u00a0');
+  assert.equal(elements.get('lcd-bottom').textContent, '0.');
+  assert.equal(model.state.mode, 'COMP', 'ON returns the calculator to COMP');
+  assert.equal(model.state.vars.A, 0, 'ON clears variable memory');
+  assert.equal(model.shifted, false);
+  assert.equal(model.alpha, false);
+  assert.equal(model.logPaused, false, 'ON resumes the log');
+  assert.equal(elements.get('btn-log-pause').attributes['aria-pressed'], 'false');
+  assert.match(elements.get('teaching-hint-card').textContent, /提示及程式輸入指引會在此顯示/);
+  assert.equal(elements.get('quick-test-input').value, '');
+  assert.equal(elements.get('quick-test-output').textContent, '測試結果會顯示在此。');
 }
 
 function testSessionLogCap() {
@@ -759,6 +800,7 @@ function testLcdCanvasShowsTheCalculatorScreen() {
 testControllerRegressions().then(() => {
   testLcdCanvasShowsTheCalculatorScreen();
   testSessionLogRows();
+  testOnButtonClearsEverything();
   testSessionLogCap();
   testFx50FaceplateAndShiftAlphaShortcuts();
   testPresetLibraryOneClickInjection();
