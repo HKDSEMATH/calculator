@@ -118,5 +118,83 @@
     ),
   ];
 
-  return { SCHOOL_PRESETS };
+  const PROGRAM_LIBRARY = [
+    preset("P1", "Simultaneous Equations, Quadratic & Completing the Square", "CMPLX", 'Deg',
+      "?→A:?→B:?→C:π→D:?→D:D=π⇒Goto1:?→X:?→Y:A+Bπ+Cπ²+De+Xe²+Ye³→M:Abs(M−Conjg(M))>0⇒Goto2:AX−DB→M:(XC−BY)÷M◢(YA−CD)÷M◢Goto3:Lbl2:?→M:AD+BX→C:M=0⇒AX−BD→C:i(C+Conjg(C))÷(Conjg(C)−C)◢Goto3:Lbl1:−B÷2÷A→X:C−AX²→Y:X−√(−Y÷A→B◢2X−B→A:Lbl3",
+      "Quadratic: enter a, b, c. Linear system ax+by=c and dx+ey=f: enter a, b, c, d, e, f. Unknown k: enter i for k.",
+      []
+    ),
+    preset("P2", "Polynomial Division Lite", "COMP", 'Deg',
+      "?→A:?→B:?→C:?→D:?→X:?→Y:?→M:M┘Y→M:A┘Y◢B┘ Y–AnsM◢C┘Y–AnsM◢D┘Y–AnsM◢X–AnsYM",
+      "Enter the five dividend coefficients in descending powers, then the divisor coefficients Y and M for Yx+M.",
+      []
+    ),
+    preset("P2.1", "Polynomial Division Full", "COMP", 'Deg',
+      "ClrMemory:?→M:?→A:?→B:M≥2⇒?→C:M→Y:M=3⇒?→Y: ?→D:D⌟A→D:?→X:(X−BD)⌟A→X:M=3⇒0→A:?→M:BX+CDM-:A=0⇒Goto 3:M⌟A→M:Y=1⇒Goto 1:?→A:A−BM−CX→A:?→B:B−CM→B:Goto 0: Lbl 3:?→A:A−CX−YD→A:?→B:B−YX→B:Goto 0:Lbl 1:?→C:(C−BM)⌟A→A:?→C:C−BA→B: Lbl 0:D◢X◢M◢A◢B",
+      "Enter the divisor degree first, then its coefficients, followed by the dividend coefficients in descending powers.",
+      []
+    ),
+    preset("P3", "Identities", "CMPLX", 'Deg',
+      "1+i→X:ᴇ3→A:ᴇ6→B:Fix0:?→M:?→Y:Rnd((M−Y)÷A→D:M−Y−AD→M:Rnd(D÷A→C:D−AC→D:Norm1:Conjg(D)C−DConjg(C→Y:Y⁻¹(MConjg(C)−CConjg(M◢Y⁻¹(Conjg(M)D−MConjg(D",
+      "Enter the left-hand side as an expression in X, then the right-hand side with unknown coefficients A and B.",
+      []
+    ),
+    preset("P4", "Solving Simple Trigonometric Equations", "CMPLX", 'Deg',
+      "?→M:?→D:D−2→D:?→A:D=2⇒?→X:?→B:D=2⇒?→X:D<0⇒Goto 1:?→C:D=1⇒?→X:D+C²=1⇒0→D:B²−4AC→Y:Y<0⇒Goto 4:(−B+√(Y))÷2÷A→X:(−B−√(Y))÷2÷A→Y:Goto 3:Lbl 2:0→X:0→D:Goto 5:Lbl 1:−B÷A→Y:Y→X:Lbl 3:D³Y<DY⇒Goto 5:Y→A:D>1⇒√Y→A:Lbl 6:(2−M)A²>2−M⇒Goto 7:tan⁻¹ A→B:M=0⇒sin⁻¹ A→B:M=1⇒cos⁻¹ A→B:180M+(M²−M−1)(B−180)→C:B≥0⇒B◢C≠B⇒C◢B>0⇒Goto 7:360+B≠C⇒360+B◢Lbl 7:−A→A:D³A<DA⇒Goto 6:Lbl 5:X=Y⇒Goto 4:X→Y:Goto 3:Lbl 4:D=1⇒Goto 2:−1",
+      "Enter the function selector, degree and equation coefficients following the worksheet prompts.",
+      []
+    ),
+    preset("P5", "Circle and Line Intersection", "CMPLX", 'Deg',
+      "50i→X:8ᴇ−5×i→Y:?→A:Fix0:.5(A+Conjg(A→D:(A−D)÷X→B:50²→M:Rnd(D÷M→X:D−MX→A:Rnd(B÷M→C:B−MC→B:X+C×i→Y:MM−:Lbl1:1M+:MA÷(M<556→X:Rnd(X→D:9ᴇ−4<Abs(X−D⇒Goto1:Rnd(MB→C:625ᴇ3(MB−C→X:9ᴇ−4<(Abs(X)>562.5)+Abs(X−Rnd(X⇒Goto1:Rnd(X→B:C+B⇒−D÷Ans→X:Norm1:D┘M◢C┘M◢B⇒B┘M◢Fix0:.5(Y+Conjg(Y→A:(Y−A)i→C:Rnd(A÷50²→D:Norm1:50²D−A→A◢C◢D",
+      "Enter circle coefficients D, E, F for x²+y²+Dx+Ey+F=0, then line coefficients A, B, C for Ax+By+C=0.",
+      []
+    ),
+    preset("P6", "Logarithmic Transformation", "CMPLX", 'Deg',
+      "?→A: ?→B: ?→C: ?→D: ?→M: e→Y: e→X:?→Y: Y≠e⇒(Y−D)⌟(M−C→M: While B≠Conjg(B:?→X: Abs(B)ˣ√(D−CM+MX^(-iA→Y◢0=sin(90°Bi⇒-Y→Y◢ WhileEnd:B^(D−CM→C◢ If A=Conjg(A: Then M log(A,B→B◢While 1: ?→X: CX^(B→Y◢ WhileEnd: ElseB^(M→B◢ While 1: ?→X: CB^(X→Y◢ WhileEnd",
+      "Enter the bases and two points following the worksheet prompts; the final while loops are interactive.",
+      []
+    ),
+    preset("P7", "Scale of Map", "COMP", 'Deg',
+      "?→A:?→B:?→C:?→D:C=0⇒1ᴇ6D→C:B=0⇒1ᴇ4C÷A²→B◢A=0⇒√(1ᴇ4C÷B)→A◢A²B÷1ᴇ4◢Ans÷1ᴇ6◢",
+      "Enter map scale A, map area B (cm²), actual area C (m²) and D (km²). Enter 0 for the unknown value.",
+      []
+    ),
+    preset("P8", "Sequences", "COMP", 'Deg',
+      "?→M:?→A:?→B:?→C:?→D:If M=1:Then ?→M:1→X:0→Y:While M>C+1:AX+BY→X:(X−BY)÷A→Y:M−1→M:WhileEnd:?→M:(M−BYD)÷X→M:?→X:While C<X:AM+BD→Y:M→D:Y→M:C+1→C:WhileEnd:While C>X:(M−AD)÷B→Y:D→M:Y→D:C−1→C:WhileEnd:D:Else?→X:D+(X−C)(A(C+X−1)÷2+B:IfEnd",
+      "Enter the sequence mode M and parameters A, B, C, D; answer each later prompt when the program requests a term.",
+      []
+    ),
+    preset("P9", "Linear Programming", "SD", 'Deg',
+      "ClrStat:For 1→X To 5:B→A:C→B:D→C:M→D:?→M:?→Y:ᴇ4M+Y→M:?→Y:M+Y÷ᴇ4→M:Next:Fix 0:ᴇ4M+ᴇ(–)3→M:Lbl 1:Rnd(A÷ᴇ4)B–ARnd(B÷ᴇ4→Y:Rnd(A÷ᴇ4)Rnd(B)–Rnd(B÷ᴇ4)Rnd(A→X:X=0⇒Goto 2:Y÷X→Y:(Rnd(B)A–Rnd(A)B)÷X→X:Rnd(C÷ᴇ4)X+Rnd(C)Y>C+1ᴇ(–)7⇒Goto 2:Rnd(D÷ᴇ4)X+Rnd(D)Y>D+ᴇ(–)7⇒Goto 2:ᴇ4(Rnd(M÷ᴇ8)X+Rnd(M÷ᴇ4)(Y–2))+Rnd(M)DT:Lbl 2:B→X:C→B:X→C:3Rnd(M)–2M→M:M<Rnd(M)⇒Goto 1:A→X:C→A:D→C:X→D:M–Rnd(M)<.04⇒Goto 1:Norm 1:minX◢maxX",
+      "Enter the five coefficient triples from the worksheet in order (four constraints and the objective).",
+      []
+    ),
+    preset("P10", "Simplify Polynomials", "CMPLX", 'Deg',
+      "i√(2ᴇ3→X:X÷5ᴇ5→Y:?→A:0→M:Fix0:Lbl1:M+1→M:M(A+Conjg(A))÷2÷(M<500→D:M(A−Conjg(A))÷2÷Y→B:Rnd(B÷5ᴇ5→C:B−5ᴇ5C→X:Rnd(X→B:Abs(D−Rnd(D))+Abs(X−B)+Rnd(B÷999)²>ᴇ−3⇒Goto1:Rnd(D÷2ᴇ3→A:Rnd(D−2ᴇ3A→D:Rnd(C÷2ᴇ3→Y:C−2ᴇ3Y→C:C+B≠0⇒−D÷(C+B→X:Norm1:D┘M◢C┘M ◢B≠0⇒B┘M◢Fix0:Rnd(A÷2ᴇ3→D:2ᴇ3D−A→A:Norm1:A┘M◢−Y┘M◢D┘M",
+      "Enter the expression in A. The program uses a randomized approximation loop.",
+      []
+    ),
+    preset("P11", "Rotation, Reflection, Equation of Straight Line", "COMP", 'Deg',
+      "?→A:?→B:7920→X:-X→Y:?→C:0→D:?→D:C²<8100⇒Goto1:D=0⇒-C→C:C=X⇒2D-A→A:C=Y⇒2D-B→B:Acos(C)-Bsin(C◢Bcos(C)+Asin(C◢Goto0:Lbl1:(D-B)÷(C-A◢B-AAns:Lbl0",
+      "For x-axis reflection, enter point coordinates 3, 5, then choose X and submit a blank at the final prompt.",
+      []
+    ),
+    preset("P12", "Change of Subject", "CMPLX", 'Deg',
+      "π→B:e→C:√(3→D:?→M:?→A:While1:?→X:ᴇ−7>Abs(sin(arg(MA÷(i−X))))◢WhileEnd",
+      "Enter the equation residual, denominator LCM, one answer option and whether it is correct.",
+      []
+    ),
+    preset("P13", "Percentage", "CMPLX", 'Deg',
+      "0→C:?→C:C=0⇒i→C:?→M:?→Y:?→X:?→D:Conjg(X→A:X≠A⇒.5i(A−X→X:X≠A⇒X÷(A+Xi→C:For1→ATo3:Abs(M)≤2(M=Conjg(M⇒Mi→M:M→B:Y→M:X→Y:B→X:Next:1+D→D:MD(D≠1→A:Y=0⇒A→Y:IfX≠0:ThenY→A:X+i→Y:IfEnd:(Y−A)(A≠0→B:C=i⇒i−2iB÷(B−Conjg(B−(B=0→C:.5(1+Ci→A:M−A(M−Conjg(M→M:Y−A(Y−Conjg(Y→Y:(C≠i→B:M=0⇒Y÷D→M:D=1⇒Y÷M→D:BC◢M◢Y◢B(Y−C)(C⁻¹+i◢1−D+Bi(M−Y",
+      "Enter cost, marked price, selling price, profit and discount in that order. Type 0 for an unknown.",
+      []
+    ),
+    preset("P14", "Completing the Square", "CMPLX", 'Deg',
+      "?→A:?→B:?→C:?→D:?→M:A◢B÷(2A)→X◢(X+Conjg(X))÷2→Y:C+A(X-Y)²◢D-2AY(X-Y)÷i◢M-AY²",
+      "Enter the coefficients A, B, C, D and M for the completing-the-square expression.",
+      []
+    )
+  ];
+
+  return { SCHOOL_PRESETS, PROGRAM_LIBRARY };
 });
