@@ -944,7 +944,8 @@
       const list = byId('preset-library-list');
       if (!list) return;
       list.replaceChildren();
-      for (const preset of Presets.SCHOOL_PRESETS || []) {
+      const library = Presets.PROGRAM_LIBRARY || Presets.SCHOOL_PRESETS || [];
+      for (const preset of library) {
         const button = doc.createElement('button');
         button.type = 'button';
         button.className = 'preset-library-item';
@@ -959,7 +960,8 @@
     }
 
     function injectPresetIntoSlot(presetId) {
-      const preset = (Presets.SCHOOL_PRESETS || []).find((item) => item.id === presetId);
+      const library = Presets.PROGRAM_LIBRARY || Presets.SCHOOL_PRESETS || [];
+      const preset = library.find((item) => item.id === presetId);
       const slotId = byId('preset-library-slot')?.value || model.activeSlot || 'P1';
       if (!preset || !['P1', 'P2', 'P3', 'P4'].includes(slotId)) return;
       const current = Storage.loadWorkspace().slots[slotId];
