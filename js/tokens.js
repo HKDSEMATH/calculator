@@ -107,7 +107,7 @@
     if (end < code.length && (code[end] === 'E' || code[end] === 'ᴇ')) {
       let exponentEnd = end + 1;
       if (code.startsWith('(–)', exponentEnd)) exponentEnd += 3;
-      else if (exponentEnd < code.length && '+-–'.includes(code[exponentEnd])) exponentEnd++;
+      else if (exponentEnd < code.length && '+-–−'.includes(code[exponentEnd])) exponentEnd++;
       if (exponentEnd < code.length && /[0-9]/.test(code[exponentEnd])) {
         end = exponentEnd + 1;
         while (end < code.length && /[0-9]/.test(code[end])) end++;
@@ -117,7 +117,7 @@
     let size = [...text].filter((ch) => /[0-9]/.test(ch) || ch === '.').length;
     if (text.includes('E') || text.includes('ᴇ')) size++;
     if (text.includes('(–)')) size++;
-    else if (/[Eᴇ][+\-–]/.test(text)) size++;
+    else if (/[Eᴇ][+\-–−]/.test(text)) size++;
     return { text, size, end };
   }
 
