@@ -448,6 +448,21 @@ function testLegacySchoolPresetFallback() {
   }
 }
 
+function testComplexModeInsertsIWithEngKey() {
+  const { app } = makeInteractionApp();
+  app.model.state.mode = 'CMPLX';
+  app.pressKey('ENG');
+  assert.equal(app.model.buffer, 'i', 'ENG alone inserts i in CMPLX mode');
+  app.pressKey('AC');
+  app.pressKey('ALPHA');
+  app.pressKey('ENG');
+  assert.equal(app.model.buffer, 'i', 'ALPHA + ENG still inserts i in CMPLX mode');
+  app.pressKey('AC');
+  app.model.state.mode = 'COMP';
+  app.pressKey('ENG');
+  assert.equal(app.model.buffer, 'ᴇ', 'ENG alone still inserts the EXP token in COMP mode');
+}
+
 function testLanguageToggle() {
   Storage.saveSlot('P1', { title: '', mode: 'COMP', angleUnit: 'Deg', code: '', notes: '', hints: '' });
   const ids = ['keystroke-log', 'keystroke-last', 'teaching-hint-card', 'quick-test-output', 'btn-language'];
@@ -861,6 +876,7 @@ testControllerRegressions().then(() => {
   testLcdCanvasShowsTheCalculatorScreen();
   testSessionLogRows();
   testOnButtonClearsEverything();
+  testComplexModeInsertsIWithEngKey();
   testSessionLogCap();
   testFx50FaceplateAndShiftAlphaShortcuts();
   testPresetLibraryOneClickInjection();
