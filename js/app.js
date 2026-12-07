@@ -43,8 +43,11 @@
     const Storage = FX50.Storage;
     const Presets = FX50.Presets;
     const Lcd = FX50.Lcd;
+    const I18n = FX50.I18n || null;
     if (!Engine || !Tokens || !Interpreter || !Storage || !Presets) return null;
 
+    const tr = (zh) => I18n ? I18n.tr(zh) : zh;
+    const tt = (key, params) => I18n ? I18n.t(key, params) : key;
     const byId = (id) => doc.getElementById(id);
     const select = (selector, scope = doc) => [...scope.querySelectorAll(selector)];
     const shell = byId('app-shell');
@@ -421,7 +424,7 @@
             const token = doc.createElement('span');
             token.className = 'log-token';
             token.textContent = key.label;
-            token.title = `第 ${key.step} 步`;
+            token.title = tt('log.step', { step: key.step });
             if (rowIndex === model.logRows.length - 1 && keyIndex === row.keys.length - 1) token.classList.add('is-recent');
             keys.append(token);
           });
@@ -429,9 +432,9 @@
           remove.type = 'button';
           remove.className = 'log-line-delete';
           remove.textContent = '×';
-          remove.title = '只刪除此段紀錄，不改動計算器';
+          remove.title = tr('只刪除此段紀錄，不改動計算器');
           remove.dataset.row = String(rowIndex);
-          remove.setAttribute('aria-label', `刪除第 ${rowIndex + 1} 段紀錄`);
+          remove.setAttribute('aria-label', tt('log.deleteRowAria', { row: rowIndex + 1 }));
           line.append(label, keys, remove);
           return line;
         });
@@ -439,7 +442,7 @@
         else {
           const empty = doc.createElement('span');
           empty.className = 'log-empty';
-          empty.textContent = LOG_EMPTY;
+          empty.textContent = tr(LOG_EMPTY);
           logNode.replaceChildren(empty);
         }
         if (follow) logNode.scrollTop = logNode.scrollHeight;
@@ -447,7 +450,7 @@
         if (latest) latest.hidden = logAtEnd(logNode);
       }
       const last = model.logRows.length ? model.logRows[model.logRows.length - 1].keys.at(-1) : null;
-      setText(byId('keystroke-last'), last ? `第 ${last.step} 步：${last.label}` : LOG_EMPTY);
+      setText(byId('keystroke-last'), last ? tt('log.stepLabel', { step: last.step, label: last.label }) : tr(LOG_EMPTY));
       const deleteLast = byId('btn-log-delete-last');
       if (deleteLast) deleteLast.disabled = !last;
       const undo = byId('btn-log-undo');
@@ -484,13 +487,13 @@
       saveLogUndo();
       model.logRows.splice(index, 1);
       renderLog();
-      setText(byId('keystroke-last'), '已刪除該段紀錄；計算器未更改');
+      setText(byId('keystroke-last'), tr('已刪除該段紀錄；計算器未更改'));
     }
 
     function logAfterKey(key, button, before) {
       if (model.logAutoClear && key === 'AC' && !before.shifted) {
         clearLog(true);
-        setText(byId('keystroke-last'), `已按 ${key} 清除紀錄；計算器照常操作`);
+        setText(byId('keystroke-last'), tt('log.clearedBy', { key }));
         return;
       }
       if (model.logPaused) return;
@@ -556,7 +559,7 @@
       const pause = byId('btn-log-pause');
       pause?.setAttribute('aria-pressed', 'false');
       const pauseText = pause?.querySelector('.btn-text');
-      if (pauseText) pauseText.textContent = '暫停記錄';
+      if (pauseText) pauseText.textContent = tr('暫停記錄');
       model.workspace = Storage.saveSettings({ mode: 'COMP', angleUnit: 'Deg' });
       model.settings.mode = 'COMP';
       model.settings.angleUnit = 'Deg';
@@ -576,7 +579,7 @@
       icon.className = 'hint-icon';
       icon.setAttribute('aria-hidden', 'true');
       icon.textContent = '✦';
-      card.replaceChildren(icon, doc.createTextNode(text || HINT_EMPTY));
+      card.replaceChildren(icon, doc.createTextNode(text || tr(HINT_EMPTY)));
     }
 
     function showProgramHint() {
@@ -589,7 +592,7 @@
       if (input) input.value = '';
       const output = byId('quick-test-output');
       if (output) {
-        output.textContent = QUICK_TEST_EMPTY;
+        output.textContent = tr(QUICK_TEST_EMPTY);
         output.classList.remove('is-valid', 'is-invalid');
       }
     }
@@ -641,7 +644,7 @@
       model.errorLocked = true;
       model.lastError = { message: shown, kind: context.kind || 'calc', slot: context.slot || null, at };
       setText(lcdTop, shown);
-      setText(lcdBottom, '◀ ▶ 返回錯處');
+      setText(lcdBottom, tr('◀ ▶ 返回錯處'));
     }
 
     function openStudioAtError(info) {
@@ -657,7 +660,13 @@
       const lineHeight = parseFloat(globalThis.getComputedStyle ? globalThis.getComputedStyle(field).lineHeight : '') || 20;
       field.scrollTop = Math.max(0, (spot.line - 3) * lineHeight);
       const bytes = spot.byteEnd > spot.byteStart ? `${spot.byteStart}–${spot.byteEnd}` : `${spot.byteStart}`;
-      const text = `${info.message} · ${info.slot} · 第 ${spot.line} 行 · byte ${bytes} · 「${code.slice(spot.start, spot.end)}」`;
+      const text = tt('studio.errorNotice', {
+        message: info.message,
+        slot: info.slot,
+        line: spot.line,
+        bytes,
+        text: code.slice(spot.start, spot.end)
+      });
       const notice = byId('studio-error-notice');
       if (notice) { notice.textContent = text; notice.hidden = false; }
       byId('teaching-hint-card')?.replaceChildren(doc.createTextNode(text));
@@ -930,10 +939,45 @@
       displayIndicators();
     }
 
+    function updateLanguageButton() {
+      const button = byId('btn-language');
+      if (!button) return;
+      const english = Boolean(I18n && I18n.current === 'en');
+      const label = button.querySelector('.btn-text');
+      if (label) label.textContent = english ? '中文' : 'EN';
+      button.setAttribute('aria-label', english ? tt('language.switchToChinese') : tt('language.switchToEnglish'));
+    }
+
+    function applyLanguage() {
+      if (I18n) I18n.applyStatic(doc);
+      updateLanguageButton();
+      renderLog();
+      updateWatcher();
+      displayIndicators();
+      showProgramHint();
+      const presetSelect = byId('studio-preset-select');
+      const presetValue = presetSelect ? presetSelect.value : '';
+      populatePresets();
+      if (presetSelect && presetValue) presetSelect.value = presetValue;
+      if (byId('studio-code') && byId('studio-compliance')) {
+        try { renderCompliance(); } catch (_) { /* Studio may be partially initialised. */ }
+      }
+      if (byId('studio-symbol-palette')) {
+        try { renderSymbolPalette(); } catch (_) { /* Palette is optional. */ }
+      }
+      const output = byId('quick-test-output');
+      if (output) {
+        const text = output.textContent.trim();
+        if (!text || text === '測試結果會顯示在此。' || text === 'Test results will appear here.') {
+          output.textContent = tr(QUICK_TEST_EMPTY);
+        }
+      }
+    }
+
     function populatePresets() {
       const selectNode = byId('studio-preset-select');
       if (!selectNode) return;
-      selectNode.replaceChildren(new Option('選擇程式範本…', ''));
+      selectNode.replaceChildren(new Option(tr('選擇程式範本…'), ''));
       const library = Presets.PROGRAM_LIBRARY || Presets.SCHOOL_PRESETS || [];
       for (const preset of library) {
         const option = new Option(`${preset.id} · ${preset.title}`, preset.id);
@@ -1011,7 +1055,7 @@
           const bytes = issue.byteEnd > issue.byteStart ? `${issue.byteStart}–${issue.byteEnd}` : `${issue.byteStart}`;
           row.dataset.start = String(issue.start);
           row.dataset.end = String(issue.end);
-          row.textContent = `第 ${issue.line} 行 · byte ${bytes} · ${issue.message}`;
+          row.textContent = tt('studio.issueLine', { line: issue.line, bytes, message: issue.message });
         } else {
           row.className = 'issue-row is-global';
           row.dataset.start = '-1';
@@ -1041,8 +1085,12 @@
       const total = bytes + otherBytes;
       const limit = byId('chk-unlock-680')?.checked ? '∞' : '680';
       if (counter) {
-        const tail = issues.length ? `${issues.length} 個問題` : `剩 ${Math.max(0, 680 - total)} bytes`;
-        setText(counter, `${model.activeSlot} ${bytes} bytes · 合計 ${total} / ${limit} · ${tail}`);
+        const tail = issues.length
+          ? tt('studio.issuesCount', { count: issues.length })
+          : tt('studio.bytesLeft', { bytes: Math.max(0, 680 - total) });
+        setText(counter, tt('studio.byteCounter', {
+          slot: model.activeSlot, bytes, total, limit, tail
+        }));
       }
       const gauge = doc.querySelector('.byte-gauge i');
       if (gauge) gauge.style.width = `${Math.min(100, total / 680 * 100)}%`;
@@ -1054,8 +1102,8 @@
         badge.classList.toggle('is-valid', ok);
         badge.classList.toggle('is-invalid', !ok);
         const first = issues.length ? issues[0].message : result.warns[0];
-        setText(badge, first || '符合規格');
-        badge.title = [...result.fails, ...result.warns, ...issues.map((issue) => issue.message)].filter((item, i, all) => all.indexOf(item) === i).join('\n') || '程式符合目前容量及模式檢查';
+        setText(badge, first || tr('符合規格'));
+        badge.title = [...result.fails, ...result.warns, ...issues.map((issue) => issue.message)].filter((item, i, all) => all.indexOf(item) === i).join('\n') || tr('程式符合目前容量及模式檢查');
       }
     }
     function loadSlotIntoEditor(slotId) {
@@ -1091,21 +1139,25 @@
       const mode = byId('studio-mode')?.value || 'COMP';
       const query = (byId('studio-symbol-search')?.value || '').trim().toLowerCase();
       const symbols = Tokens.symbolsForMode ? Tokens.symbolsForMode(mode) : (Tokens.SYMBOL_PALETTE || []);
-      const matches = symbols.filter((item) => !query || `${item.category} ${item.label} ${item.insert} ${item.desc}`.toLowerCase().includes(query));
-      setText(byId('studio-symbol-count'), `${mode} · ${matches.length} / ${symbols.length} 個符號`);
+      const matches = symbols.filter((item) => !query ||
+        `${item.category} ${tr(item.category)} ${item.label} ${item.insert} ${item.desc} ${tr(item.desc)}`.toLowerCase().includes(query));
+      setText(byId('studio-symbol-count'), tt('studio.symbolCount', {
+        mode, matches: matches.length, total: symbols.length
+      }));
       palette.replaceChildren();
       if (!matches.length) {
         const empty = doc.createElement('span');
         empty.className = 'palette-empty';
-        empty.textContent = '找不到符合的指令或符號。';
+        empty.textContent = tr('找不到符合的指令或符號。');
         palette.append(empty);
         return;
       }
       let category = '';
       let grid = null;
       for (const item of matches) {
-        if (item.category !== category) {
-          category = item.category;
+        const translatedCategory = tr(item.category);
+        if (translatedCategory !== category) {
+          category = translatedCategory;
           const heading = doc.createElement('span');
           heading.className = 'symbol-category';
           heading.textContent = category;
@@ -1114,7 +1166,7 @@
         const button = doc.createElement('button');
         button.type = 'button';
         button.className = 'symbol-insert';
-        button.title = `${item.label} — ${item.desc}`;
+        button.title = `${item.label} — ${tr(item.desc)}`;
         button.dataset.insert = item.insert;
         button.append(doc.createTextNode(item.label));
         if (item.label !== item.insert) {
@@ -1316,7 +1368,7 @@
       }
       if (key === 'FMLA') {
         model.shifted = model.alpha = false;
-        const note = 'FMLA 內建公式庫 v1 尚未啟用；請按 Prog 執行 P1–P4';
+        const note = tr('FMLA 內建公式庫 v1 尚未啟用；請按 Prog 執行 P1–P4');
         setText(lcdTop, 'FMLA N/A');
         byId('teaching-hint-card')?.replaceChildren(doc.createTextNode(note));
         displayIndicators();
@@ -1530,7 +1582,7 @@
       if (model.waitingForKeymap) {
         if (event.key === 'Escape') {
           model.waitingForKeymap = null;
-          setText(byId('keymap-title'), '自訂鍵盤');
+          setText(byId('keymap-title'), tr('自訂鍵盤'));
           renderKeymapLabels();
           return;
         }
@@ -1576,6 +1628,11 @@
       byId('btn-projection')?.addEventListener('click', () => { writeSetting('projectionMode', !model.settings.projectionMode); applyModes(); });
       byId('btn-sound')?.addEventListener('click', () => { writeSetting('soundEnabled', !model.settings.soundEnabled); applyModes(); });
       byId('btn-clean-mode')?.addEventListener('click', () => { writeSetting('cleanMode', !model.settings.cleanMode); applyModes(); });
+      byId('btn-language')?.addEventListener('click', () => {
+        if (!I18n) return;
+        I18n.toggle();
+        applyLanguage();
+      });
       byId('btn-lock')?.addEventListener('click', toggleLock);
       byId('lock-overlay')?.addEventListener('click', (event) => { if (!event.target.closest('#btn-lock')) { event.preventDefault(); event.stopPropagation(); } });
       byId('btn-keymap')?.addEventListener('click', () => toggleModal('keymap-modal', true));
@@ -1585,7 +1642,7 @@
         const keyNode = event.target.closest('[data-keymap]');
         if (keyNode) {
           model.waitingForKeymap = keyNode.dataset.keymap;
-          keyNode.textContent = '按下新快捷鍵…';
+          keyNode.textContent = tr('按下新快捷鍵…');
         }
       });
       byId('btn-keymap-reset')?.addEventListener('click', () => {
@@ -1598,14 +1655,16 @@
         const pause = byId('btn-log-pause');
         pause?.setAttribute('aria-pressed', String(model.logPaused));
         const text = pause?.querySelector('.btn-text');
-        if (text) text.textContent = model.logPaused ? '繼續記錄' : '暫停記錄';
+        if (text) text.textContent = model.logPaused ? tr('繼續記錄') : tr('暫停記錄');
         if (!model.logPaused) model.logBreak = true;
-        setText(byId('keystroke-last'), model.logPaused ? '記錄已暫停 · 修正計算器後再繼續' : '已繼續記錄 · 下一鍵開始新段');
+        setText(byId('keystroke-last'), model.logPaused
+          ? tr('記錄已暫停 · 修正計算器後再繼續')
+          : tr('已繼續記錄 · 下一鍵開始新段'));
       });
       byId('btn-log-break')?.addEventListener('click', () => {
         if (!model.logRows.length) return;
         model.logBreak = true;
-        setText(byId('keystroke-last'), `已分段 · 下一鍵開始第 ${model.logRows.length + 1} 段`);
+        setText(byId('keystroke-last'), tt('log.breakHint', { n: model.logRows.length + 1 }));
       });
       byId('btn-log-latest')?.addEventListener('click', () => {
         const node = byId('keystroke-log');
@@ -1629,7 +1688,7 @@
         row.keys.pop();
         if (!row.keys.length) model.logRows.pop();
         renderLog();
-        setText(byId('keystroke-last'), '已刪除末鍵紀錄；實際輸入請用 DEL 修正');
+        setText(byId('keystroke-last'), tr('已刪除末鍵紀錄；實際輸入請用 DEL 修正'));
       });
       byId('btn-log-undo')?.addEventListener('click', () => {
         if (!model.logUndo) return;
@@ -1638,11 +1697,11 @@
         const lastRow = model.logRows[model.logRows.length - 1];
         model.logBreak = !lastRow || lastRow.keys.at(-1)?.id === 'EXE';
         renderLog();
-        setText(byId('keystroke-last'), '已復原紀錄；計算器未更改');
+        setText(byId('keystroke-last'), tr('已復原紀錄；計算器未更改'));
       });
       byId('btn-log-clear')?.addEventListener('click', () => {
         clearLog(true);
-        setText(byId('keystroke-last'), '已清除紀錄；可按復原刪除還原');
+        setText(byId('keystroke-last'), tr('已清除紀錄；可按復原刪除還原'));
       });
       byId('chk-log-autoclear')?.addEventListener('change', (event) => { model.logAutoClear = Boolean(event.target.checked); });
       byId('chk-log-syncdel')?.addEventListener('change', (event) => { model.logSyncDel = Boolean(event.target.checked); });      byId('btn-quick-test')?.addEventListener('click', runBatchTest);
@@ -1678,7 +1737,7 @@
         const button = event.target.closest('[data-insert]');
         if (button) {
           insertIntoEditor(button.dataset.insert);
-          setText(byId('studio-symbol-inserted'), `已插入：${button.dataset.insert}`);
+          setText(byId('studio-symbol-inserted'), tt('studio.symbolInserted', { text: button.dataset.insert }));
         }
       });
       byId('btn-load-preset')?.addEventListener('click', applyPreset);
@@ -1726,13 +1785,14 @@
     renderLog();
     setText(lcdTop, '');
     renderResult(0);
+    applyLanguage();
 
     if (painter && typeof globalThis.requestAnimationFrame === 'function' && typeof globalThis.setInterval === 'function') {
       globalThis.setInterval(() => { model.blink = !model.blink; scheduleDraw(); }, 500);
     }
     scheduleDraw();
 
-    return { model, pressKey, runSlot, runBatchTest, updateWatcher, abortProgram, recoverFromError, deleteLogRow, lcdView };
+    return { model, pressKey, runSlot, runBatchTest, updateWatcher, abortProgram, recoverFromError, deleteLogRow, lcdView, applyLanguage };
   }
 
   return { DEFAULT_KEYMAP, mergeKeymap, parseBatchInputs, formatValue, start };
