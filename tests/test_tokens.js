@@ -7,6 +7,11 @@ assert.equal(Tokens.countBytes('180M+1'), 6);
 assert.equal(Tokens.countBytes('10→M+'), 4);
 assert.equal(Tokens.countBytes('1E3'), 3);
 assert.equal(Tokens.countBytes('1E(–)7'), 4);
+assert.equal(Tokens.countBytes('8E−5'), 4, 'a capital E with a true minus is one EXP number');
+assert.equal(Tokens.checkCompliance('8E−5', 'COMP').ok, true,
+  'Program Studio accepts a capital E as the small EXP E, including with a true minus');
+assert.equal(Tokens.checkCompliance('?→E:E+1', 'COMP').ok, false,
+  'a standalone E is still a forbidden variable');
 const radiansMarker = Tokens.tokenize('πʳ');
 assert.deepEqual(radiansMarker.map((token) => token.text), ['π', 'ʳ']);
 assert.notEqual(radiansMarker[1].kind, 'unknown');
