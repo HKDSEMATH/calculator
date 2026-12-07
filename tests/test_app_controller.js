@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Tokens = require('../js/tokens.js');
 const Engine = require('../js/math_engine.js');
-require('../js/interpreter.js');
+const Interpreter = require('../js/interpreter.js');
 require('../js/lcd.js');
 const Storage = require('../js/storage.js');
 const Presets = require('../js/presets.js');
@@ -426,6 +426,18 @@ function testProgramLibraryCatalog() {
     assert.ok(['COMP', 'CMPLX', 'SD'].includes(item.mode), `${item.id} has a supported mode`);
     assert.equal(item.angleUnit, 'Deg');
   }
+}
+
+function testProgramLibraryP5CircleLine() {
+  if (!Presets.PROGRAM_LIBRARY) return;
+  const program = Presets.PROGRAM_LIBRARY.find((item) => item.id === 'P5');
+  assert.ok(program, 'P5 is in the V2 program library');
+  assert.equal(program.bytes, 244, 'P5 uses the working Circle-Line code');
+  const result = Interpreter.runBatch(program.code, program.mode, program.angleUnit,
+    ['-4', '6', '-12', '1', '2', '-6']);
+  assert.equal(result.ok, true, 'P5 runs the worked example without an error');
+  assert.deepEqual(result.outputs.slice(0, 6), ['2', '-3', '5', '6', '0', '2']);
+  assert.equal(Number(result.finalAns), 2);
 }
 
 function testLegacySchoolPresetFallback() {
@@ -881,6 +893,7 @@ testControllerRegressions().then(() => {
   testFx50FaceplateAndShiftAlphaShortcuts();
   testPresetLibraryOneClickInjection();
   testProgramLibraryCatalog();
+  testProgramLibraryP5CircleLine();
   testLegacySchoolPresetFallback();
   testLanguageToggle();
   testKeySoundAudio();
