@@ -1517,6 +1517,12 @@
         displayIndicators();
         return;
       }
+      if (key === 'ENG' && model.state.mode === 'CMPLX') {
+        insertText('i');
+        model.shifted = false;
+        displayIndicators();
+        return;
+      }
       const inserts = {
         mul: '×', div: '÷', add: '+', sub: '−', dot: '.', comma: ',', lparen: '(', rparen: ')',
         sqrt: '√(', x2: '²', x3: '³', inv: '⁻¹', pow: '^(', log: 'log(', ln: 'ln(', neg: '−', dms: '°',
