@@ -7,6 +7,7 @@ require('../js/interpreter.js');
 require('../js/lcd.js');
 const Storage = require('../js/storage.js');
 const Presets = require('../js/presets.js');
+const I18n = require('../js/i18n.js');
 const App = require('../js/app.js');
 
 assert.deepEqual(App.parseBatchInputs('1, -3\n2'), ['1', '-3', '2']);
@@ -414,6 +415,7 @@ function testPresetLibraryOneClickInjection() {
 
 function testProgramLibraryCatalog() {
   const library = Presets.PROGRAM_LIBRARY;
+  if (!library) return; // V1 keeps the legacy school preset library.
   assert.ok(Array.isArray(library), 'PROGRAM_LIBRARY is available');
   assert.equal(library.length, 15, 'the top-level Programs folder has 15 programs');
   assert.deepEqual(library.map((item) => item.id),
@@ -424,6 +426,49 @@ function testProgramLibraryCatalog() {
     assert.ok(['COMP', 'CMPLX', 'SD'].includes(item.mode), `${item.id} has a supported mode`);
     assert.equal(item.angleUnit, 'Deg');
   }
+}
+
+function testLegacySchoolPresetFallback() {
+  const saved = Presets.PROGRAM_LIBRARY;
+  try {
+    Presets.PROGRAM_LIBRARY = undefined;
+    const { app, elements } = makeInteractionApp();
+    elements.get('btn-preset-library').dispatch('click');
+    const list = elements.get('preset-library-list');
+    assert.equal(list.children.length, Presets.SCHOOL_PRESETS.length,
+      'V1 falls back to the legacy school presets');
+    const target = list.children[0];
+    assert.equal(target.dataset.presetId, Presets.SCHOOL_PRESETS[0].id);
+    elements.get('preset-library-slot').value = 'P1';
+    list.dispatch('click', { target });
+    assert.equal(Storage.loadWorkspace().slots.P1.code, Presets.SCHOOL_PRESETS[0].code,
+      'the fallback injects the legacy program');
+  } finally {
+    Presets.PROGRAM_LIBRARY = saved;
+  }
+}
+
+function testLanguageToggle() {
+  Storage.saveSlot('P1', { title: '', mode: 'COMP', angleUnit: 'Deg', code: '', notes: '', hints: '' });
+  const ids = ['keystroke-log', 'keystroke-last', 'teaching-hint-card', 'quick-test-output', 'btn-language'];
+  const { app, elements } = makeInteractionApp(ids);
+  I18n.setLanguage('zh', { updateUrl: false });
+  app.applyLanguage();
+  assert.equal(elements.get('keystroke-last').textContent, '按下計算機按鍵，輸入記錄會在此顯示。');
+  assert.equal(elements.get('btn-language').attributes['aria-label'], '切換至英文');
+
+  I18n.setLanguage('en', { updateUrl: false });
+  app.applyLanguage();
+  assert.equal(I18n.current, 'en');
+  assert.equal(elements.get('keystroke-last').textContent, 'Press a calculator key; the input log will appear here.');
+  assert.match(elements.get('teaching-hint-card').textContent, /Hints and program input guidance/);
+  assert.equal(elements.get('btn-language').attributes['aria-label'], 'Switch to Chinese');
+  assert.equal(elements.get('quick-test-output').textContent, 'Test results will appear here.');
+
+  I18n.setLanguage('zh', { updateUrl: false });
+  app.applyLanguage();
+  assert.equal(elements.get('keystroke-last').textContent, '按下計算機按鍵，輸入記錄會在此顯示。');
+  assert.equal(elements.get('btn-language').attributes['aria-label'], '切換至英文');
 }
 
 function testErrorReplayReturnsToTheFailure() {
@@ -820,6 +865,8 @@ testControllerRegressions().then(() => {
   testFx50FaceplateAndShiftAlphaShortcuts();
   testPresetLibraryOneClickInjection();
   testProgramLibraryCatalog();
+  testLegacySchoolPresetFallback();
+  testLanguageToggle();
   testKeySoundAudio();
   testErrorReplayReturnsToTheFailure();
   testStudioDiagnosticsAndPalette();
