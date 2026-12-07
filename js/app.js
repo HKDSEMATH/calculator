@@ -934,7 +934,8 @@
       const selectNode = byId('studio-preset-select');
       if (!selectNode) return;
       selectNode.replaceChildren(new Option('選擇程式範本…', ''));
-      for (const preset of Presets.SCHOOL_PRESETS || []) {
+      const library = Presets.PROGRAM_LIBRARY || Presets.SCHOOL_PRESETS || [];
+      for (const preset of library) {
         const option = new Option(`${preset.id} · ${preset.title}`, preset.id);
         selectNode.append(option);
       }
@@ -1173,7 +1174,8 @@
 
     function applyPreset() {
       const id = byId('studio-preset-select')?.value;
-      const preset = (Presets.SCHOOL_PRESETS || []).find((item) => item.id === id);
+      const library = Presets.PROGRAM_LIBRARY || Presets.SCHOOL_PRESETS || [];
+      const preset = library.find((item) => item.id === id);
       if (!preset) return;
       byId('studio-code').value = preset.code;
       byId('studio-mode').value = preset.mode;
