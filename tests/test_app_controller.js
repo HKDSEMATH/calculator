@@ -432,11 +432,11 @@ function testProgramLibraryP5CircleLine() {
   if (!Presets.PROGRAM_LIBRARY) return;
   const program = Presets.PROGRAM_LIBRARY.find((item) => item.id === 'P5');
   assert.ok(program, 'P5 is in the V2 program library');
-  assert.equal(program.bytes, 244, 'P5 uses the working Circle-Line code');
+  assert.equal(program.bytes, 266, 'P5 uses the updated Circle-Line code');
   const result = Interpreter.runBatch(program.code, program.mode, program.angleUnit,
-    ['-4', '6', '-12', '1', '2', '-6']);
+    ['-4', '6', '-12', '1', '2', '6']);
   assert.equal(result.ok, true, 'P5 runs the worked example without an error');
-  assert.deepEqual(result.outputs.slice(0, 6), ['2', '-3', '5', '6', '0', '2']);
+  assert.deepEqual(result.outputs, ['2', '-3', '5', '6', '0', '2', '2']);
   assert.equal(Number(result.finalAns), 2);
 }
 
