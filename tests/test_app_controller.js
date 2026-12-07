@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-require('../js/tokens.js');
+const Tokens = require('../js/tokens.js');
 const Engine = require('../js/math_engine.js');
 require('../js/interpreter.js');
 require('../js/lcd.js');
@@ -400,15 +400,30 @@ function testPresetLibraryOneClickInjection() {
   trigger.dispatch('click');
   assert.equal(elements.get('preset-library-modal').hidden, false, 'library button opens the preset chooser');
   const list = elements.get('preset-library-list');
-  assert.equal(list.children.length, 15, 'all 15 school presets are offered');
+  const library = Presets.PROGRAM_LIBRARY || Presets.SCHOOL_PRESETS;
+  assert.equal(list.children.length, library.length, 'all 15 library programs are offered');
   elements.get('preset-library-slot').value = 'P2';
-  const target = list.children.find((item) => item.dataset.presetId === Presets.SCHOOL_PRESETS[0].id);
+  const target = list.children.find((item) => item.dataset.presetId === library[0].id);
   assert.ok(target, 'preset is available as a one-click action');
   list.dispatch('click', { target });
-  assert.equal(Storage.loadWorkspace().slots.P2.code, Presets.SCHOOL_PRESETS[0].code,
+  assert.equal(Storage.loadWorkspace().slots.P2.code, library[0].code,
     'choosing a preset injects it directly into the selected P1–P4 slot');
   assert.equal(elements.get('preset-library-modal').hidden, true, 'library closes after injection');
   assert.equal(app.model.activeSlot, 'P2');
+}
+
+function testProgramLibraryCatalog() {
+  const library = Presets.PROGRAM_LIBRARY;
+  assert.ok(Array.isArray(library), 'PROGRAM_LIBRARY is available');
+  assert.equal(library.length, 15, 'the top-level Programs folder has 15 programs');
+  assert.deepEqual(library.map((item) => item.id),
+    ['P1', 'P2', 'P2.1', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14']);
+  for (const item of library) {
+    assert.ok(item.title && item.code && item.inputGuide, `${item.id} has a title, code and guide`);
+    assert.equal(item.bytes, Tokens.countBytes(item.code), `${item.id} byte count matches its code`);
+    assert.ok(['COMP', 'CMPLX', 'SD'].includes(item.mode), `${item.id} has a supported mode`);
+    assert.equal(item.angleUnit, 'Deg');
+  }
 }
 
 function testErrorReplayReturnsToTheFailure() {
@@ -804,6 +819,7 @@ testControllerRegressions().then(() => {
   testSessionLogCap();
   testFx50FaceplateAndShiftAlphaShortcuts();
   testPresetLibraryOneClickInjection();
+  testProgramLibraryCatalog();
   testKeySoundAudio();
   testErrorReplayReturnsToTheFailure();
   testStudioDiagnosticsAndPalette();
