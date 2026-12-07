@@ -378,6 +378,8 @@
 
     const LOG_LIMIT = 1000;
     const LOG_EMPTY = '按下計算機按鍵，輸入記錄會在此顯示。';
+    const HINT_EMPTY = '提示及程式輸入指引會在此顯示。';
+    const QUICK_TEST_EMPTY = '測試結果會顯示在此。';
     const REPLAY_LABELS = { REPLAY_UP: '▲', REPLAY_DOWN: '▼', REPLAY_LEFT: '◀', REPLAY_RIGHT: '▶', REPLAY_CENTER: '●' };
 
     function cloneLogRows() {
@@ -486,7 +488,7 @@
     }
 
     function logAfterKey(key, button, before) {
-      if (model.logAutoClear && (key === 'ON' || (key === 'AC' && !before.shifted))) {
+      if (model.logAutoClear && key === 'AC' && !before.shifted) {
         clearLog(true);
         setText(byId('keystroke-last'), `已按 ${key} 清除紀錄；計算器照常操作`);
         return;
@@ -518,17 +520,78 @@
         button.dataset.step = String(model.step);
       }
     }
-    function showProgramHint() {
+
+    function resetAll() {
+      abortProgram(true);
+      model.state = Engine.createState('COMP', 'Deg');
+      model.buffer = '';
+      model.cursor = 0;
+      model.history = [];
+      model.historyIndex = 0;
+      model.lastResult = null;
+      model.showFraction = true;
+      model.complexDisplay = 'rect';
+      model.shifted = false;
+      model.alpha = false;
+      model.hyp = false;
+      model.pendingRcl = false;
+      model.pendingStore = false;
+      model.pendingMode = false;
+      model.pendingSetup = false;
+      model.pendingProg = false;
+      model.pendingClearMenu = false;
+      model.pendingDrgMenu = false;
+      model.pendingStatMenu = '';
+      model.pendingDigits = '';
+      model.programInput = false;
+      model.inputPromptVar = '';
+      model.errorLocked = false;
+      model.lastError = null;
+      model.entry = false;
+      model.menuPage = 0;
+      model.lcdScroll = 0;
+      model.dispOn = false;
+      model.blink = true;
+      model.logPaused = false;
+      const pause = byId('btn-log-pause');
+      pause?.setAttribute('aria-pressed', 'false');
+      const pauseText = pause?.querySelector('.btn-text');
+      if (pauseText) pauseText.textContent = '暫停記錄';
+      model.workspace = Storage.saveSettings({ mode: 'COMP', angleUnit: 'Deg' });
+      model.settings.mode = 'COMP';
+      model.settings.angleUnit = 'Deg';
+      setText(lcdTop, '');
+      renderResult(0);
+      displayIndicators();
+      setHintCard('');
+      resetQuickTest();
+      clearLog(false);
+      scheduleDraw();
+    }
+
+    function setHintCard(text) {
       const card = byId('teaching-hint-card');
       if (!card) return;
-      const slot = model.workspace.slots[model.activeSlot];
-      const hint = slot && slot.hints;
-      card.replaceChildren();
       const icon = doc.createElement('span');
       icon.className = 'hint-icon';
       icon.setAttribute('aria-hidden', 'true');
       icon.textContent = '✦';
-      card.append(icon, doc.createTextNode(hint || '提示及程式輸入指引會在此顯示。'));
+      card.replaceChildren(icon, doc.createTextNode(text || HINT_EMPTY));
+    }
+
+    function showProgramHint() {
+      const slot = model.workspace.slots[model.activeSlot];
+      setHintCard(slot && slot.hints);
+    }
+
+    function resetQuickTest() {
+      const input = byId('quick-test-input');
+      if (input) input.value = '';
+      const output = byId('quick-test-output');
+      if (output) {
+        output.textContent = QUICK_TEST_EMPTY;
+        output.classList.remove('is-valid', 'is-invalid');
+      }
     }
 
     function insertText(text) {
@@ -1166,6 +1229,11 @@
       if (!key) return;
       soundClick();
       model.blink = true;
+      if (key === 'ON' && !model.waitingForKeymap) {
+        resetAll();
+        scheduleDraw();
+        return;
+      }
       const before = { length: model.buffer.length, cursor: model.cursor, shifted: model.shifted };
       processKey(key, button);
       logAfterKey(key, button, before);
@@ -1197,7 +1265,7 @@
         return;
       }
       if (key === 'ON') {
-        if (model.runner) abortProgram(true);
+        resetAll();
         return;
       }
       if (key === 'AC') {
