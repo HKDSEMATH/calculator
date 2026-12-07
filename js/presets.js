@@ -146,8 +146,8 @@
       []
     ),
     preset("P5", "Circle and Line Intersection", "CMPLX", 'Deg',
-      "?→X:?→Y:?→D:−X÷2→X◢−Y÷2→Y◢X²+Y²−D→C:√(Abs(C◢?→A:?→B:?→M:AX+BYM+:M²−C(A²+B²→C:Abs(X)²+Abs(Y)²−.5(D+Conjg(D:Abs(M)²−Ans(Abs(A)²+Abs(B²→D:If C=D:Then (A²+B²)⁻¹→D:D√(−C→C:X−MDA+BC◢Y−MDB−AC◢X−MDA−BC◢Y−MDB+AC:Else ?→Y:While2D=C+Conjg(C:Di÷(D−C:Goto0:WhileEnd:.5arg(C→A:−.5cos⁻¹(−D÷Abs(C→M:Y⇒2MM−:i(Y>2→B:B+tan(A+M◢B+tan(A−M:Lbl0",
-      "Enter circle coefficients D, E, F for x²+y²+Dx+Ey+F=0, then line A, B, C for Ax+By+C=0 (move the RHS to the left; e.g. x+2y=6 → 1, 2, −6).",
+      "?→X:?→Y:?→D:−X÷2→X◢−Y÷2→Y◢X²+Y²−D→M:√(Abs(M◢?→A:?→B:?→C:C−AX−BY→C:C²−M(A²+B²→M:Abs(X)²+Abs(Y)²−.5(D+Conjg(D→D:Abs(C)²−(Abs(A)²+Abs(B)²)D→D:M≠D⇒Goto 1:A²+B²→D:√(−M)÷D→M:CA÷D+X→X:CB÷D+Y→Y:X+BM◢Y−AM◢X−BM◢Y+AM◢Goto 2:Lbl 1:?→Y:If 2D=M+Conjg(M:Then Di÷(D−M:Else .5arg(M→A:.5cos⁻¹(−D÷Abs(M→M:Y=0⇒−M→M:0→B:Y=12⇒i→B:tan(A+M)+B◢tan(A−M)+B:IfEnd:Lbl 2",
+      "Enter circle coefficients D, E, F for x²+y²+Dx+Ey+F=0, then line A, B, C for Ax+By=C (e.g. x+2y=6 → 1, 2, 6).",
       []
     ),
     preset("P6", "Logarithmic Transformation", "CMPLX", 'Deg',
