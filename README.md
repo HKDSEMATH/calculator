@@ -6,12 +6,18 @@ A browser-based classroom simulator of the **CASIO fx-50FH II** programmable sci
 
 ## Versions
 
-- **V1 — <https://hkdsemath.github.io/calculatorLW/>**: snapshot of the original school preset library.
-- **V2 — <https://hkdsemath.github.io/calculator/>**: current version. The Program Library · One-click Injection is built from the top-level `Programs` folder; the `Group by MC,M-L,LQ` subfolder is excluded.
+There is one site, <https://hkdsemath.github.io/calculator/>. Opening it shows a version picker:
+
+- **V1** — the 15 new programs built from the top-level `Programs` folder (P1–P14 plus P2.1). The `Group by MC,M-L,LQ` subfolder is excluded.
+- **V2** — the 15 original school presets (P1–P12 plus Z-1, Z-2, Z-3).
+
+Both versions hold 15 programs; they differ in content, not in count. Each version has its own URL that opens it directly and can be bookmarked: <https://hkdsemath.github.io/calculator/?lib=v1> and <https://hkdsemath.github.io/calculator/?lib=v2>. Plain <https://hkdsemath.github.io/calculator/> always shows the picker.
+
+<https://hkdsemath.github.io/calculatorLW/> is frozen: it is no longer updated and is kept only for history.
 
 ## Languages
 
-Use the globe button at the start of the toolbar to switch between 中文 and English. Add `?lang=en` to the URL to open the English interface directly (for example, <https://hkdsemath.github.io/calculator/?lang=en>). The choice is saved in the browser.
+Use the globe button at the start of the toolbar to switch between 中文 and English. Add `?lang=en` to the URL to open the English interface directly (for example, <https://hkdsemath.github.io/calculator/?lang=en>). The choice is saved in the browser. The version parameter can be combined with the language parameter, for example <https://hkdsemath.github.io/calculator/?lib=v2&lang=en>.
 
 ## What it does
 
@@ -40,12 +46,13 @@ Then open <http://localhost:8000/>. Opening `index.html` directly through `file:
 node tests/run_all.js
 ```
 
-The suite covers tokenization, the LCD renderer, the expression engine, the program interpreter, the school presets, storage and the app controller. All 7 suites pass.
+The suite covers tokenization, the LCD renderer, the expression engine, the program interpreter, the school presets, storage, the byte counter, the version library and the app controller. All 9 suites pass.
 
 ## Project layout
 
 ```text
 index.html
+code_diff_visualizer.html
 css/styles.css
 js/tokens.js
 js/lcd.js
@@ -53,6 +60,9 @@ js/math_engine.js
 js/interpreter.js
 js/presets.js
 js/storage.js
+js/i18n.js
+js/byte_tool.js
+js/library.js
 js/app.js
 assets/fx-50fh-ii-faceplate.png
 tests/

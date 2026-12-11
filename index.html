@@ -12,16 +12,38 @@
     <script defer src="js/math_engine.js"></script>
     <script defer src="js/interpreter.js"></script>
     <script defer src="js/presets.js"></script>
+    <script defer src="js/library.js"></script>
     <script defer src="js/i18n.js"></script>
     <script defer src="js/storage.js"></script>
     <script defer src="js/app.js"></script>
+    <script defer src="js/byte_tool.js"></script>
   </head>
   <body>
+    <div id="version-gate" class="version-gate" role="dialog" aria-modal="true" aria-labelledby="version-gate-title">
+      <div class="version-gate-panel">
+        <p class="version-gate-eyebrow">fx-50FH II · CLASSROOM SIMULATOR</p>
+        <h1 id="version-gate-title">揀版本 · Choose a version</h1>
+        <div class="version-gate-cards">
+          <a class="version-card" data-lib="v1" href="?lib=v1">
+            <strong>V1</strong>
+            <span class="version-card-title">15 程式庫 · Program library</span>
+            <span class="version-card-meta">P1–P14 · P2.1 · 15 programs</span>
+          </a>
+          <a class="version-card" data-lib="v2" href="?lib=v2">
+            <strong>V2</strong>
+            <span class="version-card-title">15 學校 preset · School presets</span>
+            <span class="version-card-meta">P1–P12 · Z-1–Z-3 · 15 programs</span>
+          </a>
+        </div>
+        <p class="version-gate-hint">按 <kbd>1</kbd> 或 <kbd>2</kbd> 亦可選擇 · Press 1 or 2</p>
+      </div>
+    </div>
     <header class="classroom-toolbar" aria-label="課堂工具列">
       <a class="brand-lockup" href="#app-shell" aria-label="fx-50FH II 課堂計算機首頁">
         <span class="brand-mark" aria-hidden="true">fx</span>
         <span class="brand-copy"><strong>fx-50FH II</strong><small>CLASSROOM SIMULATOR</small></span>
       </a>
+      <a id="version-chip" class="version-chip" href="?" title="切換版本 · Switch version" hidden>V1</a>
       <nav class="toolbar-actions" aria-label="課堂顯示設定">
         <button id="btn-language" class="toolbar-button language-button" type="button" aria-label="Switch to English">
           <span class="toolbar-icon" aria-hidden="true">🌐</span><span class="btn-text">EN</span>
@@ -40,6 +62,9 @@
         </button>
         <button id="btn-clean-mode" class="toolbar-button" type="button" aria-pressed="false">
           <span class="toolbar-icon" aria-hidden="true">◐</span><span>純淨模式</span>
+        </button>
+        <button id="btn-byte-tool" class="toolbar-button studio-launch" type="button" aria-haspopup="dialog">
+          <span class="toolbar-icon" aria-hidden="true">Σ</span><span>Byte 工具 · 破解表 / Diff</span>
         </button>
         <button id="btn-studio" class="toolbar-button studio-launch" type="button" aria-haspopup="dialog">
           <span class="toolbar-icon" aria-hidden="true">▤</span><span>Program Studio · 編輯程式</span>
@@ -177,7 +202,6 @@
           </div>
           <div class="log-options">
             <label><input id="chk-log-autoclear" type="checkbox">AC 清紀錄</label>
-            <label><input id="chk-log-syncdel" type="checkbox">DEL 同步紀錄</label>
           </div>
           <div id="keystroke-log" class="keystroke-log" role="log" aria-live="polite" aria-label="按鍵記錄" tabindex="0">
             <span class="log-empty">按下計算機按鍵，輸入記錄會在此顯示。</span>
@@ -285,6 +309,106 @@
       </section>
     </div>
 
+    <div id="byte-tool-modal" class="modal-backdrop byte-tool-backdrop" role="dialog" aria-modal="true" aria-labelledby="byte-tool-title" hidden>
+      <section class="byte-tool-window">
+        <header class="modal-header">
+          <div class="modal-title-lockup"><span class="modal-icon" aria-hidden="true">Σ</span><div><p class="eyebrow">BYTE TOOL</p><h2 id="byte-tool-title">Byte 工具</h2></div></div>
+          <button id="btn-byte-tool-close" class="icon-button modal-close" type="button" aria-label="關閉 Byte 工具">×</button>
+        </header>
+        <div class="byte-tabs" role="tablist" aria-label="Byte 工具分頁">
+          <button id="byte-tab-breakdown" class="byte-tab is-active" type="button" role="tab" aria-selected="true" data-byte-tab="breakdown">逐行破解表</button>
+          <button id="byte-tab-diff" class="byte-tab" type="button" role="tab" aria-selected="false" data-byte-tab="diff">程式對比 Diff</button>
+          <button id="byte-tab-reference" class="byte-tab" type="button" role="tab" aria-selected="false" data-byte-tab="reference">Token 參考</button>
+        </div>
+        <div class="byte-workspace">
+
+          <section id="byte-pane-breakdown" class="byte-pane" role="tabpanel" aria-label="逐行破解表">
+            <div class="byte-toolbar">
+              <label class="byte-field-label" for="byte-chunk-mode">分段模式</label>
+              <select id="byte-chunk-mode">
+                <option value="auto_40" selected>自動 40B 分行</option>
+                <option value="colon">按 : 分段</option>
+                <option value="newline">按換行分段</option>
+              </select>
+              <button id="btn-byte-load-studio" class="outline-button" type="button">由 Studio 載入 <span aria-hidden="true">↓</span></button>
+              <output id="byte-total-badge" class="byte-badge byte-badge-ok">0 B</output>
+            </div>
+            <label class="visually-hidden" for="byte-code-input">程式碼</label>
+            <textarea id="byte-code-input" rows="6" spellcheck="false" placeholder="在此輸入或貼上 fx-50FH II 程式碼…"></textarea>
+            <div class="byte-button-row">
+              <button id="btn-byte-copy-word" class="primary-button" type="button"><span aria-hidden="true">⧉</span>複製 Word 表格</button>
+              <button id="btn-byte-export-png" class="secondary-button" type="button"><span aria-hidden="true">↓</span>匯出 PNG 圖片</button>
+            </div>
+            <div class="byte-table-wrap">
+              <table class="byte-table">
+                <thead>
+                  <tr><th class="col-row">Row</th><th>程式碼分段</th><th class="col-bytes">本行 Bytes</th><th class="col-total">累計</th></tr>
+                </thead>
+                <tbody id="byte-breakdown-tbody"></tbody>
+                <tfoot id="byte-breakdown-tfoot"></tfoot>
+              </table>
+            </div>
+            <div id="byte-word-export-container" class="visually-hidden"></div>
+          </section>
+
+          <section id="byte-pane-diff" class="byte-pane" role="tabpanel" aria-label="程式對比 Diff" hidden>
+            <div class="byte-diff-grid">
+              <div class="byte-diff-col">
+                <div class="byte-diff-head"><label for="byte-diff-a">Version A（原始程式）</label><span id="byte-diff-a-bytes" class="byte-badge">0 B</span></div>
+                <textarea id="byte-diff-a" rows="6" spellcheck="false" placeholder="貼上 Version A 程式碼…"></textarea>
+              </div>
+              <div class="byte-diff-col">
+                <div class="byte-diff-head"><label for="byte-diff-b">Version B（優化程式）</label><span id="byte-diff-b-bytes" class="byte-badge">0 B</span></div>
+                <textarea id="byte-diff-b" rows="6" spellcheck="false" placeholder="貼上 Version B 程式碼…"></textarea>
+              </div>
+            </div>
+            <div class="byte-diff-summary">
+              <output id="byte-diff-badge" class="byte-badge">0 Bytes 差異</output>
+              <span id="byte-diff-desc" class="byte-diff-desc">尚未輸入比較內容…</span>
+              <button id="btn-byte-load-b" class="primary-button" type="button">載入 B 到 Studio</button>
+            </div>
+            <div class="byte-diff-legend">
+              <span class="byte-legend-item"><span class="diff-legend diff-legend-del"></span> 由 A 移除</span>
+              <span class="byte-legend-item"><span class="diff-legend diff-legend-ins"></span> B 新增</span>
+            </div>
+            <div id="byte-diff-view" class="diff-view"></div>
+          </section>
+
+          <section id="byte-pane-reference" class="byte-pane" role="tabpanel" aria-label="Token 參考" hidden>
+            <div class="byte-ref-grid">
+              <div class="byte-ref-col">
+                <h3 class="byte-ref-heading">單一 1-Byte 指令 Token</h3>
+                <div class="byte-table-wrap">
+                  <table class="byte-table byte-ref-table">
+                    <thead><tr><th>類別</th><th>關鍵字 / 符號</th><th class="col-bytes">Byte</th></tr></thead>
+                    <tbody>
+                      <tr><td>流程控制</td><td class="code-cell">? , → , ◢ , ⇒ , :</td><td class="col-bytes">1 Byte</td></tr>
+                      <tr><td>函數（連開括號）</td><td class="code-cell">√( , sin⁻¹( , cos⁻¹( , tan⁻¹( , sin( , cos( , tan( , log( , ln( , Abs( , Rnd(</td><td class="col-bytes">1 Byte</td></tr>
+                      <tr><td>跳轉與標籤</td><td class="code-cell">Goto , Lbl</td><td class="col-bytes">1 Byte</td></tr>
+                      <tr><td>記憶變數</td><td class="code-cell">A, B, C, D, X, Y, M, Ans</td><td class="col-bytes">1 Byte</td></tr>
+                      <tr><td>關係運算子</td><td class="code-cell">= , ≠ , > , < , ≥ , ≤</td><td class="col-bytes">1 Byte</td></tr>
+                      <tr><td>指數與開方</td><td class="code-cell">² , ³ , √</td><td class="col-bytes">1 Byte</td></tr>
+                      <tr><td>空白與換行</td><td class="code-cell">（空格、換行）</td><td class="col-bytes zero">0 Bytes</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="byte-ref-col">
+                <h3 class="byte-ref-heading">省 Byte 優化技巧</h3>
+                <ol class="byte-tips">
+                  <li><strong>輸出前省略右括號</strong><p>緊接「:」或「◢」之前嘅右括號通常可以省略，每個省 1 byte。</p></li>
+                  <li><strong>用布林運算代替跳轉</strong><p>條件運算會得出 1（真）或 0（假），可用 A+(B>0)×5→C 取代 If~Goto 結構。</p></li>
+                  <li><strong>連除法消除括號</strong><p>寫 ÷2÷A 而唔係 ÷(2A)，直接慳 2 bytes 括號。</p></li>
+                  <li><strong>用 Ans 串連記憶體</strong><p>重用 Ans 寄存器可以連續運算而唔使分配臨時變數。</p></li>
+                </ol>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </section>
+    </div>
+
     <div id="keymap-modal" class="modal-backdrop keymap-backdrop" role="dialog" aria-modal="true" aria-labelledby="keymap-title" hidden>
       <section class="keymap-window">
         <header class="modal-header">
@@ -320,5 +444,7 @@
         <div id="preset-library-list" class="preset-library-list" aria-label="15 個學校程式範本"></div>
       </section>
     </div>
+
+    <div id="byte-toast-container" class="byte-toast-container" aria-live="polite"></div>
   </body>
 </html>

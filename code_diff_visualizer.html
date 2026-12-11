@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Casio fx-50FH II Calculator Programmer Suite</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2canvas for PNG Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            casio: {
+              dark: '#0f172a',
+              card: '#1e293b',
+              accent: '#2563eb',
+              cyan: '#06b6d4',
+              amber: '#f59e0b',
+              green: '#10b981',
+              red: '#ef4444',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+    .code-font {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+    /* Virtual Keypad Button Styling */
+    .keypad-btn {
+      transition: all 0.15s ease-in-out;
+      user-select: none;
+    }
+    .keypad-btn:active {
+      transform: scale(0.93);
+    }
+    /* Pulsing alert for memory exceed */
+    @keyframes pulse-red {
+      0%, 100% { border-color: #ef4444; }
+      50% { border-color: #7f1d1d; }
+    }
+    .over-capacity {
+      animation: pulse-red 1.5s infinite;
+    }
+    /* Inline diff layout: continuous code flow, highlighted changes only */
+    .diff-view {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      line-height: 2;
+      letter-spacing: 0.01em;
+      color: #1e293b;
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .diff-del,
+    .diff-ins {
+      border-radius: 4px;
+      padding: 1px 2px;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+    .diff-del {
+      background-color: #fecaca;
+      color: #991b1b;
+      text-decoration: line-through;
+      text-decoration-color: #dc2626;
+      text-decoration-thickness: 1.5px;
+    }
+    .diff-ins {
+      background-color: #bbf7d0;
+      color: #166534;
+      font-weight: 600;
+    }
+    .diff-legend {
+      display: inline-block;
+      width: 0.85rem;
+      height: 0.6rem;
+      border-radius: 3px;
+    }
+    .diff-legend-ins { background-color: #bbf7d0; border: 1px solid #86efac; }
+    .diff-legend-del { background-color: #fecaca; border: 1px solid #fca5a5; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-cyan-500 selection:text-white">
+
+  <!-- TOP HEADER & CAPACITY BAR -->
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-40 shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        
+        <!-- App Title & Subtitle -->
+        <div class="flex items-center space-x-3">
+          <div class="p-2 bg-gradient-to-tr from-blue-600 to-cyan-500 rounded-xl shadow-lg shadow-blue-500/20">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+              Casio fx-50FH II
+              <span class="text-xs px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800/50 font-semibold">Programmer Suite</span>
+            </h1>
+            <p class="text-xs text-slate-400">Exact Byte Counter • Tokenizer • MS Word Table Generator • Code Diff Tool</p>
+          </div>
+        </div>
+
+        <!-- Global Memory Capacity Gauge (680 Bytes Limit) -->
+        <div class="flex items-center space-x-4 bg-slate-800/80 p-2.5 rounded-xl border border-slate-700/60 min-w-[300px]">
+          <div class="flex-1">
+            <div class="flex justify-between items-center text-xs mb-1">
+              <span class="text-slate-300 font-medium flex items-center gap-1">
+                <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                Memory Usage
+              </span>
+              <span id="global-byte-badge" class="font-bold code-font text-cyan-400">0 / 680 Bytes</span>
+            </div>
+            <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden p-0.5 border border-slate-700">
+              <div id="global-progress-bar" class="bg-gradient-to-r from-cyan-500 to-blue-500 h-full rounded-full transition-all duration-300 w-0"></div>
+            </div>
+          </div>
+          <div id="capacity-status-badge" class="text-[11px] font-semibold px-2 py-1 rounded-md bg-emerald-950 text-emerald-400 border border-emerald-800/50 whitespace-nowrap">
+            680B Available
+          </div>
+        </div>
+
+      </div>
+
+      <!-- MAIN TABS NAVIGATION -->
+      <div class="flex space-x-2 mt-3 border-t border-slate-800/80 pt-2">
+        <button id="tab-btn-editor" onclick="switchTab('editor')" class="px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 bg-blue-600 text-white shadow-md shadow-blue-600/30 transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+          Program Editor & Word Table
+        </button>
+        <button id="tab-btn-diff" onclick="switchTab('diff')" class="px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+          Unified Code Diff & Optimizer
+        </button>
+        <button id="tab-btn-reference" onclick="switchTab('reference')" class="px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+          Token Reference & Byte Rules
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- CASIO VIRTUAL SYMBOL KEYPAD (COLLAPSIBLE / STICKY TOOLBAR) -->
+  <section class="bg-slate-900/90 border-b border-slate-800 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+          Casio fx-50FH II Virtual Keypad (Click to insert at cursor)
+        </span>
+        <button onclick="toggleKeypad()" id="keypad-toggle-btn" class="text-xs text-cyan-400 hover:text-cyan-300 font-medium">
+          [ Hide Keypad ]
+        </button>
+      </div>
+
+      <div id="virtual-keypad" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 lg:grid-cols-12 gap-1.5">
+        <!-- Control Symbols -->
+        <button onclick="insertSymbol('?')" class="keypad-btn bg-amber-950/60 hover:bg-amber-900 border border-amber-700/50 text-amber-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Prompt User Input (1 byte)">
+          <span>?</span><span class="text-[9px] font-normal text-amber-400/70">Prompt</span>
+        </button>
+        <button onclick="insertSymbol('→')" class="keypad-btn bg-amber-950/60 hover:bg-amber-900 border border-amber-700/50 text-amber-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Store variable → (1 byte)">
+          <span>→</span><span class="text-[9px] font-normal text-amber-400/70">Store</span>
+        </button>
+        <button onclick="insertSymbol('◢')" class="keypad-btn bg-amber-950/60 hover:bg-amber-900 border border-amber-700/50 text-amber-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Pause/Print ▲ (1 byte)">
+          <span>◢</span><span class="text-[9px] font-normal text-amber-400/70">Pause</span>
+        </button>
+        <button onclick="insertSymbol('⇒')" class="keypad-btn bg-amber-950/60 hover:bg-amber-900 border border-amber-700/50 text-amber-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Jump If True ⇒ (1 byte)">
+          <span>⇒</span><span class="text-[9px] font-normal text-amber-400/70">Jump</span>
+        </button>
+        <button onclick="insertSymbol(':')" class="keypad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Statement Separator : (1 byte)">
+          <span>:</span><span class="text-[9px] font-normal text-slate-400">Colon</span>
+        </button>
+
+        <!-- Functions with Parens -->
+        <button onclick="insertSymbol('√(')" class="keypad-btn bg-cyan-950/70 hover:bg-cyan-900 border border-cyan-700/50 text-cyan-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Square Root with Paren √( (1 byte)">
+          <span>√(</span><span class="text-[9px] font-normal text-cyan-400/70">Sqrt(</span>
+        </button>
+        <button onclick="insertSymbol('√')" class="keypad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Square Root √ (1 byte)">
+          <span>√</span><span class="text-[9px] font-normal text-slate-400">Sqrt</span>
+        </button>
+        <button onclick="insertSymbol('sin⁻¹(')" class="keypad-btn bg-cyan-950/70 hover:bg-cyan-900 border border-cyan-700/50 text-cyan-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Arcsin with Paren sin⁻¹( (1 byte)">
+          <span>sin⁻¹(</span><span class="text-[9px] font-normal text-cyan-400/70">Asin(</span>
+        </button>
+        <button onclick="insertSymbol('cos⁻¹(')" class="keypad-btn bg-cyan-950/70 hover:bg-cyan-900 border border-cyan-700/50 text-cyan-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Arccos with Paren cos⁻¹( (1 byte)">
+          <span>cos⁻¹(</span><span class="text-[9px] font-normal text-cyan-400/70">Acos(</span>
+        </button>
+        <button onclick="insertSymbol('tan⁻¹(')" class="keypad-btn bg-cyan-950/70 hover:bg-cyan-900 border border-cyan-700/50 text-cyan-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Arctan with Paren tan⁻¹( (1 byte)">
+          <span>tan⁻¹(</span><span class="text-[9px] font-normal text-cyan-400/70">Atan(</span>
+        </button>
+        <button onclick="insertSymbol('tan⁻¹')" class="keypad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Arctan tan⁻¹ (1 byte)">
+          <span>tan⁻¹</span><span class="text-[9px] font-normal text-slate-400">Atan</span>
+        </button>
+        <button onclick="insertSymbol('sin⁻¹')" class="keypad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Arcsin sin⁻¹ (1 byte)">
+          <span>sin⁻¹</span><span class="text-[9px] font-normal text-slate-400">Asin</span>
+        </button>
+        <button onclick="insertSymbol('cos⁻¹')" class="keypad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Arccos cos⁻¹ (1 byte)">
+          <span>cos⁻¹</span><span class="text-[9px] font-normal text-slate-400">Acos</span>
+        </button>
+
+        <!-- Operators & Symbols -->
+        <button onclick="insertSymbol('≠')" class="keypad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Not Equal ≠ (1 byte)">
+          <span>≠</span><span class="text-[9px] font-normal text-slate-400">NotEq</span>
+        </button>
+        <button onclick="insertSymbol('≥')" class="keypad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Greater Than or Equal ≥ (1 byte)">
+          <span>≥</span><span class="text-[9px] font-normal text-slate-400">Gte</span>
+        </button>
+        <button onclick="insertSymbol('≤')" class="keypad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Less Than or Equal ≤ (1 byte)">
+          <span>≤</span><span class="text-[9px] font-normal text-slate-400">Lte</span>
+        </button>
+        <button onclick="insertSymbol('²')" class="keypad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-blue-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Square Power ² (1 byte)">
+          <span>²</span><span class="text-[9px] font-normal text-slate-400">Square</span>
+        </button>
+        <button onclick="insertSymbol('³')" class="keypad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-blue-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Cube Power ³ (1 byte)">
+          <span>³</span><span class="text-[9px] font-normal text-slate-400">Cube</span>
+        </button>
+        <button onclick="insertSymbol('−')" class="keypad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Minus − (1 byte)">
+          <span>−</span><span class="text-[9px] font-normal text-slate-400">Minus</span>
+        </button>
+        <button onclick="insertSymbol('÷')" class="keypad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Divide ÷ (1 byte)">
+          <span>÷</span><span class="text-[9px] font-normal text-slate-400">Divide</span>
+        </button>
+
+        <!-- Commands & Registers -->
+        <button onclick="insertSymbol('Goto ')" class="keypad-btn bg-purple-950/60 hover:bg-purple-900 border border-purple-700/50 text-purple-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Jump Command Goto (1 byte)">
+          <span>Goto</span><span class="text-[9px] font-normal text-purple-400/70">Jump To</span>
+        </button>
+        <button onclick="insertSymbol('Lbl ')" class="keypad-btn bg-purple-950/60 hover:bg-purple-900 border border-purple-700/50 text-purple-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Label Tag Lbl (1 byte)">
+          <span>Lbl</span><span class="text-[9px] font-normal text-purple-400/70">Label</span>
+        </button>
+        <button onclick="insertSymbol('Ans')" class="keypad-btn bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-700/50 text-emerald-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Previous Answer Ans (1 byte)">
+          <span>Ans</span><span class="text-[9px] font-normal text-emerald-400/70">Prev Ans</span>
+        </button>
+        <button onclick="insertSymbol('ClrStat')" class="keypad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold p-1.5 rounded text-xs code-font flex flex-col items-center shadow" title="Clear Statistics ClrStat (1 byte)">
+          <span>ClrStat</span><span class="text-[9px] font-normal text-slate-400">ClearStat</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN CONTENT WORKSPACE -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+
+    <!-- PAGE 1: PROGRAM EDITOR & BREAKDOWN TABLE -->
+    <div id="page-editor" class="space-y-6">
+      
+      <!-- PRESET SELECTOR & CONTROLS -->
+      <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center space-x-3">
+          <label for="preset-select" class="text-sm font-semibold text-slate-300 flex items-center gap-1.5 whitespace-nowrap">
+            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+            Load Preset Program:
+          </label>
+          <select id="preset-select" onchange="loadPreset(this.value)" class="bg-slate-900 text-slate-200 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 font-medium cursor-pointer w-full md:w-auto">
+            <option value="preset4" selected>Preset 4: Advanced Solver Suite (315 Bytes - Prompt Sample)</option>
+            <option value="preset1">Preset 1: Quadratic Formula Solver (46 Bytes)</option>
+            <option value="preset2">Preset 2: Simultaneous Linear Equations 2x2 (51 Bytes)</option>
+            <option value="preset3">Preset 3: Vector Dot & Cross Product (50 Bytes)</option>
+            <option value="custom">-- Custom Program Code --</option>
+          </select>
+        </div>
+
+        <!-- Chunking Strategy Selector -->
+        <div class="flex items-center space-x-3">
+          <label for="chunk-mode-select" class="text-sm font-semibold text-slate-300 whitespace-nowrap">Breakdown Layout:</label>
+          <select id="chunk-mode-select" onchange="updateEditorBreakdown()" class="bg-slate-900 text-slate-200 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 font-medium cursor-pointer">
+            <option value="preset4_exact">Preset 4 Exact 8-Row Breakdown</option>
+            <option value="auto_40" selected>Preset 40 Bytes per Line</option>
+            <option value="colon">Split by Statement Colon (:)</option>
+            <option value="newline">Split by Newline (\n)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- EDITOR CARD -->
+      <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl shadow-xl overflow-hidden">
+        <div class="bg-slate-900/80 px-5 py-3 border-b border-slate-700/80 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center space-x-2">
+            <span class="w-3 h-3 rounded-full bg-red-500"></span>
+            <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+            <span class="text-xs font-semibold text-slate-300 ml-2">Casio fx-50FH II Code Input</span>
+          </div>
+
+          <div class="flex items-center space-x-3 text-xs">
+            <span class="text-slate-400">Calculated Bytes: <strong id="editor-byte-count" class="text-cyan-400 code-font text-sm">315</strong> / 680 B</span>
+            <button onclick="clearEditor()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 rounded-md font-medium transition">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <div class="p-5">
+          <textarea id="program-editor" oninput="updateEditorBreakdown()" rows="6" class="w-full bg-slate-950 text-emerald-400 code-font text-base sm:text-lg p-4 rounded-xl border border-slate-800 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:outline-none transition leading-relaxed tracking-wide resize-y shadow-inner" placeholder="Type or paste Casio fx-50FH II program code here..."></textarea>
+          <div class="mt-2 flex flex-wrap items-center justify-between text-xs text-slate-400 gap-2">
+            <p>💡 Special function tokens like <code class="text-cyan-300 font-bold">√(</code>, <code class="text-cyan-300 font-bold">tan⁻¹(</code>, <code class="text-cyan-300 font-bold">sin⁻¹(</code>, <code class="text-cyan-300 font-bold">Goto</code> count as single **1-byte** tokens.</p>
+            <p id="token-count-summary" class="text-cyan-400 font-medium">Tokens parsed: 315</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- BREAKDOWN TABLE & EXPORT CARD -->
+      <div id="table-card-container" class="bg-slate-800/90 border border-slate-700/80 rounded-2xl shadow-xl overflow-hidden p-6 space-y-4">
+        
+        <!-- Table Toolbar Header -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-700">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+              Line-by-Line Byte Breakdown Table
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">MS Word-ready format with exact running totals verified against calculator memory requirements.</p>
+          </div>
+
+          <!-- Export Action Buttons -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="copyMSWordTable()" class="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-xs rounded-xl shadow-lg shadow-blue-600/20 flex items-center gap-2 transition active:scale-95">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+              Copy Table for MS Word
+            </button>
+            <button onclick="exportPNGImage()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs rounded-xl border border-slate-600 flex items-center gap-2 transition active:scale-95">
+              <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+              Export PNG Image
+            </button>
+          </div>
+        </div>
+
+        <!-- BREAKDOWN TABLE WRAPPER -->
+        <div class="overflow-x-auto rounded-xl border border-slate-700 bg-slate-900/60 p-1">
+          <table id="breakdown-table" class="w-full text-left text-xs sm:text-sm text-slate-200 border-collapse">
+            <thead>
+              <tr class="bg-slate-950 text-slate-300 font-bold uppercase tracking-wider text-[11px] border-b border-slate-800">
+                <th class="py-3 px-4 w-16 text-center border-r border-slate-800">Row</th>
+                <th class="py-3 px-4 border-r border-slate-800">Casio Program Code Chunk</th>
+                <th class="py-3 px-4 w-28 text-center border-r border-slate-800">Line Bytes</th>
+                <th class="py-3 px-4 w-36 text-center">Running Total</th>
+              </tr>
+            </thead>
+            <tbody id="breakdown-tbody" class="divide-y divide-slate-800/80 code-font">
+              <!-- Dynamically populated rows -->
+            </tbody>
+            <tfoot id="breakdown-tfoot" class="bg-slate-950/90 font-bold text-slate-100 border-t-2 border-slate-700">
+              <!-- Dynamically populated summary footer -->
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- HIDDEN CONTAINER FOR MS WORD PERFECT HTML COPY -->
+        <div id="word-table-export-container" class="hidden"></div>
+
+      </div>
+
+    </div>
+
+    <!-- PAGE 2: UNIFIED CODE DIFF & OPTIMIZER -->
+    <div id="page-diff" class="hidden space-y-6">
+      
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+            Unified Program Diff & Byte Optimizer Tool
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">Compare original code vs optimized code token-by-token to verify memory reduction.</p>
+        </div>
+
+        <!-- Side-by-side Input Area -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Input A (Original) -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-semibold text-slate-300">Version A (Original Program)</span>
+              <span id="diff-byte-a" class="font-bold code-font text-amber-400">0 Bytes</span>
+            </div>
+            <textarea id="diff-input-a" oninput="runCodeDiff()" rows="6" class="w-full bg-slate-950 text-slate-200 code-font text-sm p-3 rounded-xl border border-slate-800 focus:border-cyan-500 focus:outline-none" placeholder="Paste Version A code here..."></textarea>
+          </div>
+
+          <!-- Input B (Optimized) -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-semibold text-slate-300">Version B (Optimized Program)</span>
+              <span id="diff-byte-b" class="font-bold code-font text-emerald-400">0 Bytes</span>
+            </div>
+            <textarea id="diff-input-b" oninput="runCodeDiff()" rows="6" class="w-full bg-slate-950 text-slate-200 code-font text-sm p-3 rounded-xl border border-slate-800 focus:border-cyan-500 focus:outline-none" placeholder="Paste Version B code here..."></textarea>
+          </div>
+        </div>
+
+        <!-- Metric Savings Summary Card -->
+        <div id="diff-summary-card" class="bg-slate-900 p-4 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center space-x-4">
+            <div id="diff-savings-badge" class="px-3 py-1.5 rounded-lg font-bold code-font text-sm bg-emerald-950 text-emerald-400 border border-emerald-800">
+              0 Bytes Saved (0%)
+            </div>
+            <span class="text-xs text-slate-400 font-medium" id="diff-savings-desc">Comparison pending input...</span>
+          </div>
+          <button onclick="copyOptimizedToEditor()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg transition">
+            Load Version B into Editor
+          </button>
+        </div>
+
+        <!-- Visual Token Diff View -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Diff view (original with changes marked)</h3>
+            <div class="flex items-center gap-3 text-[11px] text-slate-400">
+              <span class="flex items-center gap-1"><span class="diff-legend diff-legend-del"></span> Erased from A</span>
+              <span class="flex items-center gap-1"><span class="diff-legend diff-legend-ins"></span> Added in B</span>
+            </div>
+          </div>
+          <div id="diff-result-view" class="diff-view rounded-xl p-4 min-h-[100px]">
+            <span class="text-slate-500 text-xs italic">Type or paste code in Version A and Version B to view the diff...</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- PAGE 3: TOKEN REFERENCE & BYTE RULES GUIDE -->
+    <div id="page-reference" class="hidden space-y-6">
+      
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-6">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+            Casio fx-50FH II Syntax Tokens & Byte Rules Reference
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">Comprehensive breakdown of calculator command tokens and memory optimization logic.</p>
+        </div>
+
+        <!-- Reference Table Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          
+          <!-- Column 1: 1-Byte Tokens -->
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold text-cyan-400 border-b border-slate-700 pb-2">Single 1-Byte Command Tokens</h3>
+            <div class="overflow-x-auto bg-slate-900 rounded-xl border border-slate-800 p-2">
+              <table class="w-full text-xs text-left text-slate-300">
+                <thead>
+                  <tr class="text-slate-400 border-b border-slate-800">
+                    <th class="p-2">Token Category</th>
+                    <th class="p-2">Keywords / Symbols</th>
+                    <th class="p-2 text-center">Byte Value</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60 code-font">
+                  <tr>
+                    <td class="p-2 font-sans font-medium text-slate-400">Control Flow</td>
+                    <td class="p-2 text-amber-300">? , → , ◢ , ⇒ , :</td>
+                    <td class="p-2 text-center font-bold text-cyan-400">1 Byte each</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-sans font-medium text-slate-400">Functions w/ Open Paren</td>
+                    <td class="p-2 text-cyan-300">√( , sin⁻¹( , cos⁻¹( , tan⁻¹( , sin( , cos( , tan( , log( , ln( , Abs( , Rnd(</td>
+                    <td class="p-2 text-center font-bold text-cyan-400">1 Byte each</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-sans font-medium text-slate-400">Jumps & Labels</td>
+                    <td class="p-2 text-purple-300">Goto , Lbl</td>
+                    <td class="p-2 text-center font-bold text-cyan-400">1 Byte each</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-sans font-medium text-slate-400">Memory Registers</td>
+                    <td class="p-2 text-emerald-300">A, B, C, D, X, Y, M, Ans</td>
+                    <td class="p-2 text-center font-bold text-cyan-400">1 Byte each</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-sans font-medium text-slate-400">Relational Operators</td>
+                    <td class="p-2 text-blue-300">= , ≠ , > , < , ≥ , ≤</td>
+                    <td class="p-2 text-center font-bold text-cyan-400">1 Byte each</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-sans font-medium text-slate-400">Exponents & Root</td>
+                    <td class="p-2 text-blue-300">² , ³ , √</td>
+                    <td class="p-2 text-center font-bold text-cyan-400">1 Byte each</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-sans font-medium text-slate-400">Whitespace & Spaces</td>
+                    <td class="p-2 text-slate-500">(Spaces, Newlines)</td>
+                    <td class="p-2 text-center font-bold text-emerald-400">0 Bytes</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Column 2: Memory Optimization Hacks -->
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold text-cyan-400 border-b border-slate-700 pb-2">Byte-Saving Optimization Techniques</h3>
+            
+            <div class="space-y-3 text-xs text-slate-300">
+              <div class="p-3 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
+                <span class="font-bold text-amber-400">1. Omit Closing Parentheses Before Colon or Output</span>
+                <p class="text-slate-400">Parentheses immediately preceding statement separators (<code class="text-cyan-300">:</code>) or pause output (<code class="text-cyan-300">◢</code>) can usually be omitted to save 1 byte per occurrence.</p>
+              </div>
+
+              <div class="p-3 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
+                <span class="font-bold text-amber-400">2. Boolean Evaluation in Place of Jumps</span>
+                <p class="text-slate-400">Expressions evaluate to <code class="text-cyan-300">1</code> (true) or <code class="text-cyan-300">0</code> (false). Use arithmetic like <code class="text-cyan-300">A+(B>0)×5→C</code> instead of <code class="text-cyan-300">If~Goto</code> structures.</p>
+              </div>
+
+              <div class="p-3 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
+                <span class="font-bold text-amber-400">3. Division Chaining to Eliminate Parentheses</span>
+                <p class="text-slate-400">Write <code class="text-cyan-300">÷2÷A</code> instead of <code class="text-cyan-300">÷(2A)</code>. This saves 2 bytes of parentheses!</p>
+              </div>
+
+              <div class="p-3 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
+                <span class="font-bold text-amber-400">4. Chain Memory via `Ans`</span>
+                <p class="text-slate-400">Reusing the <code class="text-cyan-300">Ans</code> register allows sequential processing without allocating temporary variables.</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-slate-900 border-t border-slate-800 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p>Casio fx-50FH II Calculator Programmer Suite • Built for Self-Study & Memory Verification</p>
+      <p class="code-font text-slate-400">Memory Cap: 680 Bytes Max across slots P1–P4</p>
+    </div>
+  </footer>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+  <!-- JAVASCRIPT APPLICATION LOGIC -->
+  <script>
+    /* ==========================================================================
+       1. CASIO FX-50FH II TOKEN DEFINITION & ENGINE
+       ========================================================================== */
+    
+    // List of standard Casio fx-50FH II multi-character keywords and single symbols.
+    // Every entry is exactly 1 byte in the fx-50FH II / school token model.
+    // The array is length-sorted below, so the longest match always wins:
+    //   IfEnd > If, Goto > To, √( > √, tan⁻¹( > tan⁻¹, ClrMemory > ClrStat, ...
+    // "M+" / "M−" are NOT in this list on purpose: "180M+" is implicit
+    // multiplication (180*M+...), not the M+ memory key. The tokenizer below
+    // recognises the memory keys context-sensitively instead.
+    const CASIO_TOKENS_RAW = [
+      // 9-character
+      "ClrMemory",
+      // 8-character
+      "RanInt#(", "ClrStat",
+      // 7-character
+      "sinh⁻¹(", "cosh⁻¹(", "tanh⁻¹(", "WhileEnd",
+      // 6-character functions & commands
+      "sin⁻¹(", "cos⁻¹(", "tan⁻¹(", "Conjg(", "ClrMat",
+      // 5-character functions & commands
+      "sin⁻¹", "cos⁻¹", "tan⁻¹",
+      "sinh⁻¹", "cosh⁻¹", "tanh⁻¹",
+      "sinh(", "cosh(", "tanh(",
+      "IfEnd", "Break", "While",
+      // 4-character functions & commands
+      "sinh", "cosh", "tanh", "10^(",
+      "Rnd(", "Pol(", "Rec(", "Abs(", "GCD(", "LCM(", "ReP(", "ImP(", "arg(",
+      "Goto", "Lbl", "Ans", "Else", "Then", "Next", "Step",
+      "minX", "maxX", "minY", "maxY",
+      // 3-character functions & commands
+      "tan(", "cos(", "sin(", "log(", "ln(", "Ran#", "³√(", "nPr", "nCr", "e^(",
+      "Deg", "Rad", "Gra", "Fix", "Sci", "Norm", "For",
+      "Σx²", "Σy²", "Σxy", "Med",
+      // 2-character functions & symbols (CRITICAL: √() before √ and ()
+      "√(", "≠", "≥", "≤", "⇒", "→", "◢", "²", "³", "⁻¹", "−", "÷", "×",
+      "If", "To", "DT", "Σx", "Σy", "σx", "σy", "sx", "sy", "x̄", "ȳ", "Q1", "Q3",
+      // Single character operators, variables & delimiters
+      "?", ":", "=", "<", ">", "+", "-", "*", "/", "(", ")", ",", "^",
+      "√", "ᴇ", "π", "%", "!", "∠", "(–)", "–", "°", "ˣ", "⌟", "┘"
+    ];
+
+    // SORT TOKENS BY LENGTH DESCENDING (Guarantees √( is matched before √ or ()
+    const CASIO_TOKENS = [...CASIO_TOKENS_RAW].sort((a, b) => b.length - a.length);
+
+    /**
+     * Tokenizes Casio program string into discrete tokens.
+     * Whitespace characters (spaces, newlines, tabs) consume 0 bytes.
+     * All whitespace is removed up front, so a pasted program whose line
+     * breaks fall inside a keyword ("Conj" / "g(") still counts correctly,
+     * and "M+" followed by a newline is judged by the next real character.
+     * Token `pos` values are therefore indices in the whitespace-free code.
+     */
+    function tokenizeCasioCode(code) {
+      if (!code) return [];
+      code = code.replace(/\s+/g, '');
+      const tokens = [];
+      let i = 0;
+
+      while (i < code.length) {
+        const char = code[i];
+        let matched = false;
+
+        // M+ / M− memory keys are ONE byte, but "180M+" is implicit
+        // multiplication (180 * M + ...). Treat M+ / M− as the key only when
+        // the character after it cannot start an operand (same rule as
+        // check_program.py: alnum, ( ) . , e i π => NOT the memory key).
+        if (char === 'M' && (code[i + 1] === '+' || code[i + 1] === '-' || code[i + 1] === '−')) {
+          const after = code[i + 2] || '';
+          if (!(after && /[A-Za-z0-9().,eiπ]/.test(after))) {
+            tokens.push({ text: 'M' + code[i + 1], bytes: 1, pos: i });
+            i += 2;
+            continue;
+          }
+        }
+
+        // Attempt matching against longest token first
+        for (const token of CASIO_TOKENS) {
+          if (code.startsWith(token, i)) {
+            tokens.push({ text: token, bytes: 1, pos: i });
+            i += token.length;
+            matched = true;
+            break;
+          }
+        }
+
+        // Fallback: single character (variable name, digit, etc.) = 1 byte
+        if (!matched) {
+          tokens.push({ text: char, bytes: 1, pos: i });
+          i++;
+        }
+      }
+
+      return tokens;
+    }
+
+    /**
+     * Sums the real byte weights of a code string.
+     * Never use tokens.length as the byte count: it silently assumes every
+     * token weighs 1 byte. Summing t.bytes keeps the gauge correct if a
+     * multi-byte token is ever introduced.
+     */
+    function countBytes(code) {
+      return tokenizeCasioCode(code).reduce((sum, t) => sum + t.bytes, 0);
+    }
+
+    /* ==========================================================================
+       2. PRESET PROGRAMS DATA
+       ========================================================================== */
+    const PRESET_PROGRAMS = {
+      preset4: {
+        code: `?→M:?→D:D−2→D:?→A:D=2⇒?→X:?→B:D=2⇒?→X:D<0⇒Goto 1:?→C:D=1⇒?→X:D+C²=1⇒0→D:B²−4AC→Y:Y<0⇒Goto 4:(−B+√(Y))÷2÷A→X:(−B−√(Y))÷2÷A→Y:Goto 3:Lbl 2:0→X:0→D:Goto 5:Lbl 1:−B÷A→Y:Y→X:Lbl 3:D³Y<DY⇒Goto 5:Y→A:D>1⇒√Y→A:Lbl 6:(2−M)A²>2−M⇒Goto 7:tan⁻¹ A→B:M=0⇒sin⁻¹ A→B:M=1⇒cos⁻¹ A→B:180M+(M²−M−1)(B−180)→C:B≥0⇒B◢C≠B⇒C◢B>0⇒Goto 7:360+B≠C⇒360+B◢Lbl 7:−A→A:D³A<DA⇒Goto 6:Lbl 5:X=Y⇒Goto 4:X→Y:Goto 3:Lbl 4:D=1⇒Goto 2:-1`,
+        exactRows: [
+          "?→M:?→D:D−2→D:?→A:D=2⇒?→X:?→B:D=2⇒?→X:D<",
+          "0⇒Goto 1:?→C:D=1⇒?→X:D+C²=1⇒0→D:B²−4AC→Y:Y<0",
+          "⇒Goto 4:(−B+√(Y))÷2÷A→X:(−B−√(Y))÷2÷A→Y:Goto 3:Lbl 2:0→",
+          "X:0→D:Goto 5:Lbl 1:−B÷A→Y:Y→X:Lbl 3:D³Y<DY⇒Goto 5:Y→A:",
+          "D>1⇒√Y→A:Lbl 6:(2−M)A²>2−M⇒Goto 7:tan⁻¹ A→B:M=0⇒sin⁻¹ A→B",
+          ":M=1⇒cos⁻¹ A→B:180M+(M²−M−1)(B−180)→C:B≥0⇒B◢C",
+          "≠B⇒C◢B>0⇒Goto 7:360+B≠C⇒360+B◢Lbl 7:−A→A:D³A<DA",
+          "⇒Goto 6:Lbl 5:X=Y⇒Goto 4:X→Y:Goto 3:Lbl 4:D=1⇒Goto 2:-1"
+        ]
+      },
+      preset1: {
+        code: `?→A:?→B:?→C:B²−4AC→D:(−B+√(D))÷2÷A◢(−B−√(D))÷2÷A`
+      },
+      preset2: {
+        code: `?→A:?→B:?→C:?→D:?→E:?→F:AE−BD→M:(CE−BF)÷M◢(AF−CD)÷M`
+      },
+      preset3: {
+        code: `?→A:?→B:?→C:?→D:?→E:?→F:AD+BE+CF◢BF−CE◢CD−AF◢AE−BD`
+      }
+    };
+
+    /* ==========================================================================
+       3. UI & BREAKDOWN ENGINE LOGIC
+       ========================================================================== */
+
+    // On Page Load Initialization
+    window.addEventListener('DOMContentLoaded', () => {
+      refreshPresetLabels();
+      loadPreset('preset4');
+    });
+
+    /**
+     * Recompute the "(NN Bytes)" tag of every preset option from its actual code,
+     * so the dropdown can never drift away from the editor's byte counter.
+     */
+    function refreshPresetLabels() {
+      const select = document.getElementById('preset-select');
+      if (!select) return;
+      [...select.options].forEach(opt => {
+        const preset = PRESET_PROGRAMS[opt.value];
+        if (!preset || !preset.code) return;
+        opt.text = opt.text.replace(/\(\d+ Bytes/, `(${countBytes(preset.code)} Bytes`);
+      });
+    }
+
+    /**
+     * Switch Navigation Tabs
+     */
+    function switchTab(tabName) {
+      document.getElementById('page-editor').classList.add('hidden');
+      document.getElementById('page-diff').classList.add('hidden');
+      document.getElementById('page-reference').classList.add('hidden');
+
+      document.getElementById('tab-btn-editor').className = "px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-all";
+      document.getElementById('tab-btn-diff').className = "px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-all";
+      document.getElementById('tab-btn-reference').className = "px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-all";
+
+      if (tabName === 'editor') {
+        document.getElementById('page-editor').classList.remove('hidden');
+        document.getElementById('tab-btn-editor').className = "px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 bg-blue-600 text-white shadow-md shadow-blue-600/30 transition-all";
+      } else if (tabName === 'diff') {
+        document.getElementById('page-diff').classList.remove('hidden');
+        document.getElementById('tab-btn-diff').className = "px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 bg-blue-600 text-white shadow-md shadow-blue-600/30 transition-all";
+        runCodeDiff();
+      } else if (tabName === 'reference') {
+        document.getElementById('page-reference').classList.remove('hidden');
+        document.getElementById('tab-btn-reference').className = "px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 bg-blue-600 text-white shadow-md shadow-blue-600/30 transition-all";
+      }
+    }
+
+    /**
+     * Toggle Virtual Keypad Visibility
+     */
+    function toggleKeypad() {
+      const keypad = document.getElementById('virtual-keypad');
+      const toggleBtn = document.getElementById('keypad-toggle-btn');
+      if (keypad.classList.contains('hidden')) {
+        keypad.classList.remove('hidden');
+        toggleBtn.innerText = "[ Hide Keypad ]";
+      } else {
+        keypad.classList.add('hidden');
+        toggleBtn.innerText = "[ Show Keypad ]";
+      }
+    }
+
+    /**
+     * Load selected preset program into editor
+     */
+    function loadPreset(presetKey) {
+      const editor = document.getElementById('program-editor');
+      const modeSelect = document.getElementById('chunk-mode-select');
+
+      if (presetKey === 'custom') {
+        return;
+      }
+
+      if (presetKey === 'preset4') {
+        editor.value = PRESET_PROGRAMS.preset4.code;
+        modeSelect.value = 'auto_40';
+      } else if (PRESET_PROGRAMS[presetKey]) {
+        editor.value = PRESET_PROGRAMS[presetKey].code;
+        modeSelect.value = 'auto_40';
+      }
+
+      updateEditorBreakdown();
+    }
+
+    /**
+     * Insert symbol at cursor position in the visible code field.
+     * The keypad is shared by the editor and both diff inputs, so remember the
+     * last code textarea the teacher focused instead of always writing into the
+     * hidden editor.
+     */
+    let lastCodeField = null;
+
+    document.addEventListener('focusin', (event) => {
+      const el = event.target;
+      if (el && el.tagName === 'TEXTAREA' &&
+          (el.id === 'program-editor' || el.id.startsWith('diff-input-'))) {
+        lastCodeField = el;
+      }
+    });
+
+    function insertSymbol(symbol) {
+      const fallback = document.getElementById('page-diff').classList.contains('hidden')
+        ? document.getElementById('program-editor')
+        : document.getElementById('diff-input-a');
+      const visibleField = lastCodeField && !lastCodeField.closest('.hidden');
+      const editor = visibleField || fallback;
+
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      const text = editor.value;
+
+      editor.value = text.substring(0, start) + symbol + text.substring(end);
+      editor.selectionStart = editor.selectionEnd = start + symbol.length;
+      editor.focus();
+
+      if (editor.id === 'program-editor') {
+        updateEditorBreakdown();
+      } else {
+        runCodeDiff();
+      }
+    }
+
+    /**
+     * Clear editor text
+     */
+    function clearEditor() {
+      document.getElementById('program-editor').value = '';
+      document.getElementById('preset-select').value = 'custom';
+      updateEditorBreakdown();
+    }
+
+    /**
+     * Updates Global Memory Capacity Gauge & Breakdown Table
+     */
+    function updateEditorBreakdown() {
+      const code = document.getElementById('program-editor').value;
+      const mode = document.getElementById('chunk-mode-select').value;
+      
+      const allTokens = tokenizeCasioCode(code);
+      const totalBytes = countBytes(code);
+
+      // Update Header Memory Gauge
+      const badge = document.getElementById('global-byte-badge');
+      const bar = document.getElementById('global-progress-bar');
+      const statusBadge = document.getElementById('capacity-status-badge');
+      const editorCount = document.getElementById('editor-byte-count');
+      const tokenSummary = document.getElementById('token-count-summary');
+
+      badge.innerText = `${totalBytes} / 680 Bytes`;
+      editorCount.innerText = totalBytes;
+      tokenSummary.innerText = `Tokens parsed: ${totalBytes}`;
+
+      const pct = Math.min(100, Math.round((totalBytes / 680) * 100));
+      bar.style.width = `${pct}%`;
+
+      if (totalBytes > 680) {
+        bar.className = "bg-gradient-to-r from-red-600 to-rose-500 h-full rounded-full transition-all duration-300";
+        statusBadge.className = "text-[11px] font-bold px-2 py-1 rounded-md bg-red-950 text-red-400 border border-red-800 animate-pulse whitespace-nowrap";
+        statusBadge.innerText = `OVER MEMORY (+${totalBytes - 680}B)`;
+      } else if (totalBytes > 550) {
+        bar.className = "bg-gradient-to-r from-amber-500 to-red-500 h-full rounded-full transition-all duration-300";
+        statusBadge.className = "text-[11px] font-semibold px-2 py-1 rounded-md bg-amber-950 text-amber-400 border border-amber-800/50 whitespace-nowrap";
+        statusBadge.innerText = `${680 - totalBytes}B Left`;
+      } else {
+        bar.className = "bg-gradient-to-r from-cyan-500 to-blue-500 h-full rounded-full transition-all duration-300";
+        statusBadge.className = "text-[11px] font-semibold px-2 py-1 rounded-md bg-emerald-950 text-emerald-400 border border-emerald-800/50 whitespace-nowrap";
+        statusBadge.innerText = `${680 - totalBytes}B Available`;
+      }
+
+      // Generate Line Chunks based on strategy
+      let chunks = [];
+
+      if (mode === 'preset4_exact' && PRESET_PROGRAMS.preset4.code === code) {
+        chunks = PRESET_PROGRAMS.preset4.exactRows;
+      } else if (mode === 'colon') {
+        chunks = code.split(':').map((s, idx, arr) => (idx < arr.length - 1 ? s + ':' : s)).filter(s => s.length > 0);
+      } else if (mode === 'newline') {
+        chunks = code.split('\n').filter(s => s.length > 0);
+      } else {
+        // Auto ~40 Bytes chunking
+        chunks = chunkByTokens(allTokens, 40, code);
+      }
+
+      renderBreakdownTable(chunks, code);
+    }
+
+    /**
+     * Chunks tokens into lines of roughly `targetSize` bytes (tokens are never split).
+     * Chunks are cut from the ORIGINAL code string, so the spaces the teacher typed
+     * (for example "Goto 1", "Lbl 2", "tan⁻¹ A") survive in the table and the Word copy.
+     * Whitespace costs 0 bytes, so it never changes the running totals.
+     */
+    function chunkByTokens(tokens, targetSize, originalCode) {
+      const chunks = [];
+      let count = 0;
+      let startOrig = 0;
+
+      // Map each index of the whitespace-free string back to the original string.
+      const map = [];
+      for (let oi = 0; oi < originalCode.length; oi++) {
+        if (!/\s/.test(originalCode[oi])) map.push(oi);
+      }
+      map.push(originalCode.length);
+
+      for (let idx = 0; idx < tokens.length; idx++) {
+        const t = tokens[idx];
+        count += t.bytes;
+        if (count >= targetSize) {
+          // End the chunk at the START of the next token so the gap between
+          // the two tokens (spaces or a newline) stays on this row instead of
+          // becoming an awkward leading blank in the next row.
+          const endOrig = idx + 1 < tokens.length
+            ? map[tokens[idx + 1].pos]
+            : originalCode.length;
+          chunks.push(originalCode.slice(startOrig, endOrig));
+          startOrig = endOrig;
+          count = 0;
+        }
+      }
+      if (startOrig < originalCode.length) {
+        chunks.push(originalCode.slice(startOrig));
+      }
+      return chunks.length > 0 ? chunks : [""];
+    }
+
+    /**
+     * Per-row byte counts for a list of chunks, computed from ONE tokenization
+     * of the whole stream, so a token cut by a row boundary is counted once.
+     */
+    function computeRowBytes(chunks) {
+      const allTokens = tokenizeCasioCode(chunks.join(''));
+      const out = [];
+      let tokenIdx = 0;
+      let charOffset = 0;
+      for (const chunk of chunks) {
+        const end = charOffset + chunk.replace(/\s+/g, '').length;
+        let n = 0;
+        while (tokenIdx < allTokens.length && allTokens[tokenIdx].pos < end) {
+          n += allTokens[tokenIdx].bytes;
+          tokenIdx++;
+        }
+        out.push(n);
+        charOffset = end;
+      }
+      return out;
+    }
+
+    /**
+     * HTML for a Word code cell that keeps the original spacing and line breaks.
+     * Word-only typography: subtraction uses the math minus sign (U+2212) and
+     * the exponent E is written as the calculator's small capital Exp glyph (ᴇ),
+     * so it stays small even when Word pastes with its own font/size.
+     */
+    function wordCodeHtml(text) {
+      return escapeHtml(text)
+        .replace(/\t/g, '&nbsp;&nbsp;&nbsp;&nbsp;')
+        .replace(/ {2,}/g, m => '&nbsp;'.repeat(m.length))
+        .replace(/\r?\n/g, '<br>')
+        .replace(/-/g, '−')
+        .replace(/(^|[^A-Za-z])E(?=[0-9−+–(])/g, (m, prefix) => prefix + 'ᴇ');
+    }
+
+    /**
+     * M+ / M− are ONE key on the fx-50FH II, so the breakdown table draws them
+     * inside a thin rectangle, exactly like the key on the calculator, and the
+     * minus is always the maths minus (U+2212), never the ASCII hyphen.
+     * The rule mirrors tokenizeCasioCode(): an "M+" followed by an operand
+     * character ("180M+", "M+(M²...") is implicit multiplication, not the
+     * memory key, so that occurrence stays plain text and keeps its 1 byte.
+     * Applied LAST, after italicConstantE(), so the style attribute is never
+     * touched by the italic-e pass. The look-ahead therefore has to skip the
+     * <i>...</i> tags that pass inserted; otherwise "M+e" (implicit
+     * multiplication by the constant e) would be misread as a memory key.
+     */
+    const MEMORY_KEY_BOX_STYLE = "display:inline-block; vertical-align:-0.06em; border:1px solid currentColor; padding:0 3px; margin:0 1px; line-height:1.05;";
+    // Word ignores display:inline-block for character borders. Use the same
+    // markup Word itself writes for a framed run of text (a character border):
+    // 1pt border plus mso-border-alt, on a white cell with black text. This
+    // pastes as a real rectangle, with no rounded corners.
+    const MEMORY_KEY_BOX_STYLE_WORD = "border:1pt solid windowtext; mso-border-alt:solid windowtext .5pt; padding:0 1pt 0 1pt;";
+
+    function boxMemoryKeys(html, boxStyle = MEMORY_KEY_BOX_STYLE) {
+      return html.replace(/M([+\-−])/g, (match, sign, offset, whole) => {
+        // Skip whitespace, &nbsp;, <br> and inline tags (notably <i>e</i>)
+        // before testing whether the next glyph can start an operand.
+        const rest = whole.slice(offset + match.length)
+          .replace(/^(?:\s|&nbsp;|<br\s*\/?>|<[^>]+>)*/, '');
+        const after = rest.charAt(0);
+        if (after && /[A-Za-z0-9().,eiπ]/.test(after)) return match;
+        return `<span class="mem-key" style="${boxStyle}">M${sign === '+' ? '+' : '−'}</span>`;
+      });
+    }
+
+    /**
+     * The maths constant e is typeset italic; every other glyph of the code
+     * cell stays upright. The eleven Casio keyword tokens that carry a lowercase
+     * e are shielded first, so only the constant itself is wrapped — including
+     * `e→Y`, `e^(`, `Xe²` and `1e4`. The small-capital Exp glyph ᴇ and every
+     * uppercase E stay untouched.
+     */
+    function italicConstantE(html) {
+      return html
+        .replace(/(ClrMemory|WhileEnd|While|Break|Then|Else|Next|Step|Deg|Med|ReP\()/g, m => m.replace(/e/g, '\u0000'))
+        .replace(/e/g, '<i>e</i>')
+        .replace(/\u0000/g, 'e');
+    }
+
+    /**
+     * Render Table Rows & Word Table Hidden Copy Buffer
+     */
+    function renderBreakdownTable(chunks, code) {
+      const tbody = document.getElementById('breakdown-tbody');
+      const tfoot = document.getElementById('breakdown-tfoot');
+      tbody.innerHTML = '';
+
+      const displayBytes = computeRowBytes(chunks);
+      let runningTotal = 0;
+
+      chunks.forEach((chunkText, idx) => {
+        const lineBytes = displayBytes[idx];
+        runningTotal += lineBytes;
+
+        // Display Row
+        const tr = document.createElement('tr');
+        tr.className = idx % 2 === 0 ? 'bg-slate-900/40 hover:bg-slate-800/60' : 'bg-slate-950/40 hover:bg-slate-800/60';
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 text-center font-normal text-slate-400 border-r border-slate-800/80">${idx + 1}</td>
+          <td class="py-2.5 px-4 text-cyan-300 font-mono font-normal break-all border-r border-slate-800/80">${boxMemoryKeys(italicConstantE(escapeHtml(chunkText)))}</td>
+          <td class="py-2.5 px-4 text-center font-normal text-amber-400 border-r border-slate-800/80">${lineBytes}</td>
+          <td class="py-2.5 px-4 text-center font-normal text-emerald-400">${runningTotal}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // The MS Word copy keeps the program's ORIGINAL layout. The screen table
+      // above is untouched and still follows the selected breakdown mode.
+      // The MS Word copy mirrors the selected breakdown, so the pasted table
+      // has the same 40-byte rows that are shown on screen.
+      const wordChunks = chunks;
+      const wordBytes = displayBytes;
+      let wordTotal = 0;
+      const wordTableRowsHtml = wordChunks.map((chunkText, idx) => {
+        const lineBytes = wordBytes[idx];
+        wordTotal += lineBytes;
+        return `
+          <tr>
+            <td style="border: 1px solid #000000; padding: 6px 8px; text-align: center; font-weight: normal;">${idx + 1}</td>
+            <td style="border: 1px solid #000000; padding: 6px 8px; font-family: 'Consolas', 'Courier New', monospace; font-size: 11pt; color: #000000; white-space: pre-wrap; font-weight: normal;">${boxMemoryKeys(italicConstantE(wordCodeHtml(chunkText)), MEMORY_KEY_BOX_STYLE_WORD)}</td>
+            <td style="border: 1px solid #000000; padding: 6px 8px; text-align: center; font-weight: normal;">${wordTotal}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Footer Summary Row
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="2" class="py-3 px-4 text-right uppercase tracking-wider font-bold text-xs text-slate-300">Total Program Memory:</td>
+          <td class="py-3 px-4 text-center text-amber-400 text-sm font-bold">${runningTotal} Bytes</td>
+          <td class="py-3 px-4 text-center text-emerald-400 text-sm font-bold">${runningTotal} / 680 B</td>
+        </tr>
+      `;
+
+      // Generate HTML for MS Word Copy
+      const wordTableContainer = document.getElementById('word-table-export-container');
+      wordTableContainer.innerHTML = `
+        <table id="word-table-export" border="1" cellspacing="0" cellpadding="0" style="border-collapse: collapse; width: 100%; font-family: Arial, sans-serif; font-size: 10pt; color: #000000; background-color: #ffffff;">
+          <thead>
+            <tr>
+              <th style="border: 1px solid #000000; padding: 6px 8px; text-align: center; width: 10%; font-weight: bold; color: #000000; background-color: #ffffff;">Row</th>
+              <th style="border: 1px solid #000000; padding: 6px 8px; text-align: left; font-weight: bold; color: #000000; background-color: #ffffff;">Content</th>
+              <th style="border: 1px solid #000000; padding: 6px 8px; text-align: center; width: 15%; font-weight: bold; color: #000000; background-color: #ffffff;">Bytes</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${wordTableRowsHtml}
+          </tbody>
+        </table>
+      `;
+    }
+
+    /**
+     * Copy formatted HTML table for MS Word
+     */
+    function copyMSWordTable() {
+      const tableEl = document.getElementById('word-table-export');
+      if (!tableEl) return;
+
+      const htmlContent = tableEl.outerHTML;
+      const plainText = tableEl.innerText;
+
+      if (navigator.clipboard && window.ClipboardItem) {
+        const blobHtml = new Blob([htmlContent], { type: 'text/html' });
+        const blobText = new Blob([plainText], { type: 'text/plain' });
+        const item = new ClipboardItem({
+          'text/html': blobHtml,
+          'text/plain': blobText
+        });
+
+        navigator.clipboard.write([item]).then(() => {
+          showToast("Copied MS Word table to clipboard!");
+        }).catch(err => {
+          fallbackClipboardCopy(htmlContent);
+        });
+      } else {
+        fallbackClipboardCopy(htmlContent);
+      }
+    }
+
+    function fallbackClipboardCopy(text) {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      showToast("Copied table HTML to clipboard!");
+    }
+
+    /**
+     * Export breakdown table as high-res PNG image
+     */
+    function exportPNGImage() {
+      const container = document.getElementById('table-card-container');
+      showToast("Generating PNG snapshot...");
+
+      html2canvas(container, {
+        backgroundColor: '#0f172a',
+        scale: 2
+      }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'Casio_fx50FH_II_Program_Breakdown.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast("PNG Image downloaded successfully!");
+      });
+    }
+
+    /* ==========================================================================
+       4. UNIFIED CODE DIFF ENGINE LOGIC
+       ========================================================================== */
+
+    function runCodeDiff() {
+      const codeA = document.getElementById('diff-input-a').value;
+      const codeB = document.getElementById('diff-input-b').value;
+
+      const tokensA = tokenizeCasioCode(codeA);
+      const tokensB = tokenizeCasioCode(codeB);
+
+      const bytesA = countBytes(codeA);
+      const bytesB = countBytes(codeB);
+
+      document.getElementById('diff-byte-a').innerText = `${bytesA} Bytes`;
+      document.getElementById('diff-byte-b').innerText = `${bytesB} Bytes`;
+
+      const diffBadge = document.getElementById('diff-savings-badge');
+      const diffDesc = document.getElementById('diff-savings-desc');
+      const diffView = document.getElementById('diff-result-view');
+
+      const saved = bytesA - bytesB;
+      const pct = bytesA > 0 ? ((saved / bytesA) * 100).toFixed(1) : 0;
+
+      if (saved > 0) {
+        diffBadge.className = "px-3 py-1.5 rounded-lg font-bold code-font text-sm bg-emerald-950 text-emerald-400 border border-emerald-800";
+        diffBadge.innerText = `-${saved} Bytes Saved (${pct}%)`;
+        diffDesc.innerText = "Optimization successful! Version B consumes less memory.";
+      } else if (saved < 0) {
+        diffBadge.className = "px-3 py-1.5 rounded-lg font-bold code-font text-sm bg-rose-950 text-rose-400 border border-rose-800";
+        diffBadge.innerText = `+${Math.abs(saved)} Bytes Increased`;
+        diffDesc.innerText = "Version B consumes MORE memory than Version A.";
+      } else {
+        diffBadge.className = "px-3 py-1.5 rounded-lg font-bold code-font text-sm bg-slate-800 text-slate-300 border border-slate-700";
+        diffBadge.innerText = `0 Bytes Difference`;
+        diffDesc.innerText = "Both versions consume identical memory bytes.";
+      }
+
+      // Render Token Diff
+      diffView.innerHTML = renderTokenDiff(tokensA, tokensB);
+    }
+
+    /**
+     * Token keywords that Casio displays with a space after them
+     * ("Goto 1" instead of "Goto1"). Everything else stays glued together.
+     */
+    const SPACE_AFTER_KEYWORDS = new Set([
+      'If', 'Then', 'Else', 'IfEnd', 'While', 'WhileEnd', 'Goto', 'Lbl',
+      'For', 'To', 'Next', 'Step', 'Break',
+      'Fix', 'Sci', 'Norm', 'Deg', 'Rad', 'Gra',
+      'sin⁻¹', 'cos⁻¹', 'tan⁻¹'
+    ]);
+
+    /**
+     * LCS token alignment: returns [{type:'same'|'del'|'ins', text}, ...]
+     * 'del' means present in A only (erase), 'ins' means present in B only (add).
+     * Common prefix/suffix are trimmed first so the DP stays small.
+     */
+    function buildTokenDiff(tokensA, tokensB) {
+      const a = tokensA.map(t => t.text);
+      const b = tokensB.map(t => t.text);
+      const ops = [];
+
+      let prefix = 0;
+      while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) prefix++;
+
+      let suffix = 0;
+      while (
+        suffix < a.length - prefix &&
+        suffix < b.length - prefix &&
+        a[a.length - 1 - suffix] === b[b.length - 1 - suffix]
+      ) suffix++;
+
+      for (let i = 0; i < prefix; i++) ops.push({ type: 'same', text: a[i] });
+
+      const midA = a.slice(prefix, a.length - suffix);
+      const midB = b.slice(prefix, b.length - suffix);
+      const n = midA.length;
+      const m = midB.length;
+
+      const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+      for (let i = n - 1; i >= 0; i--) {
+        for (let j = m - 1; j >= 0; j--) {
+          dp[i][j] = midA[i] === midB[j]
+            ? dp[i + 1][j + 1] + 1
+            : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+
+      let i = 0, j = 0;
+      while (i < n && j < m) {
+        if (midA[i] === midB[j]) {
+          ops.push({ type: 'same', text: midA[i] });
+          i++; j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          ops.push({ type: 'del', text: midA[i] });
+          i++;
+        } else {
+          ops.push({ type: 'ins', text: midB[j] });
+          j++;
+        }
+      }
+      while (i < n) ops.push({ type: 'del', text: midA[i++] });
+      while (j < m) ops.push({ type: 'ins', text: midB[j++] });
+
+      for (let k = a.length - suffix; k < a.length; k++) ops.push({ type: 'same', text: a[k] });
+
+      return ops;
+    }
+
+    /**
+     * Render the diff as one continuous code flow (like the reference image):
+     * unchanged tokens are plain, erased tokens are red strikethrough,
+     * added tokens are green. No pills, no borders, no gaps.
+     */
+    function renderTokenDiff(tokensA, tokensB) {
+      if (tokensA.length === 0 && tokensB.length === 0) {
+        return `<span class="text-slate-500 text-xs italic">Type or paste code in Version A and Version B to view the diff...</span>`;
+      }
+
+      const ops = buildTokenDiff(tokensA, tokensB);
+      let html = "";
+      let prevText = "";
+
+      for (const op of ops) {
+        const sep = SPACE_AFTER_KEYWORDS.has(prevText) ? " " : "";
+        const chunk = escapeHtml(op.text);
+
+        if (op.type === 'same') {
+          html += escapeHtml(sep) + chunk;
+        } else if (op.type === 'del') {
+          html += escapeHtml(sep) + `<span class="diff-del" title="Erased from Version A">${chunk}</span>`;
+        } else {
+          html += escapeHtml(sep) + `<span class="diff-ins" title="Added in Version B">${chunk}</span>`;
+        }
+        prevText = op.text;
+      }
+
+      return html;
+    }
+
+    /**
+     * Load Version B from diff into primary editor
+     */
+    function copyOptimizedToEditor() {
+      const codeB = document.getElementById('diff-input-b').value;
+      if (!codeB) {
+        showToast("Version B is empty!");
+        return;
+      }
+      document.getElementById('program-editor').value = codeB;
+      document.getElementById('preset-select').value = 'custom';
+      switchTab('editor');
+      updateEditorBreakdown();
+      showToast("Loaded Version B into Program Editor!");
+    }
+
+    /* ==========================================================================
+       5. UTILITY & TOAST NOTIFICATIONS
+       ========================================================================== */
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = "pointer-events-auto bg-slate-900 text-slate-100 border border-cyan-500/50 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0";
+      toast.innerHTML = `
+        <svg class="w-4 h-4 text-cyan-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <span>${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

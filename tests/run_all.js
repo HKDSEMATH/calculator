@@ -8,7 +8,9 @@ const testFiles = [
   'test_interpreter.js',
   'test_presets_e2e.js',
   'test_storage.js',
-  'test_app_controller.js'
+  'test_app_controller.js',
+  'test_byte_tool.js',
+  'test_library.js'
 ];
 let failures = 0;
 

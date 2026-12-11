@@ -96,7 +96,6 @@
       logBreak: true,
       logUndo: null,
       logAutoClear: false,
-      logSyncDel: false,
       waitingForKeymap: null,
       settings: mergeKeymap({ ...Storage.loadWorkspace().settings, keymap: DEFAULT_KEYMAP }, {}),
       keymap: mergeKeymap(DEFAULT_KEYMAP, savedSettings.keymap),
@@ -499,7 +498,7 @@
       if (model.logPaused) return;
       const afterLength = model.buffer.length;
       const row = model.logRows[model.logRows.length - 1];
-      if (key === 'DEL' && !before.shifted && model.logSyncDel && row && before.cursor === before.length && afterLength < before.length &&
+      if (key === 'DEL' && !before.shifted && row && before.cursor === before.length && afterLength < before.length &&
           row.keys.reduce((sum, item) => sum + item.len, 0) === before.length) {
         const target = [...row.keys].reverse().find((item) => item.len > 0);
         if (target) {
@@ -526,7 +525,12 @@
 
     function resetAll() {
       abortProgram(true);
+      // ON keeps the variable memory (A, B, C, D, X, Y, M, Ans ...) — the
+      // teacher asked for a power cycle that resets the machine, not the
+      // stored values. Everything else below returns to factory state.
+      const keptVars = model.state && model.state.vars ? { ...model.state.vars } : null;
       model.state = Engine.createState('COMP', 'Deg');
+      if (keptVars) Object.assign(model.state.vars, keptVars);
       model.buffer = '';
       model.cursor = 0;
       model.history = [];
@@ -1710,7 +1714,7 @@
         setText(byId('keystroke-last'), tr('已清除紀錄；可按復原刪除還原'));
       });
       byId('chk-log-autoclear')?.addEventListener('change', (event) => { model.logAutoClear = Boolean(event.target.checked); });
-      byId('chk-log-syncdel')?.addEventListener('change', (event) => { model.logSyncDel = Boolean(event.target.checked); });      byId('btn-quick-test')?.addEventListener('click', runBatchTest);
+      byId('btn-quick-test')?.addEventListener('click', runBatchTest);
       byId('btn-studio')?.addEventListener('click', () => { model.workspace = Storage.loadWorkspace(); loadSlotIntoEditor(model.activeSlot); toggleModal('studio-modal', true); });
       byId('btn-preset-library')?.addEventListener('click', () => toggleModal('preset-library-modal', true));
       byId('btn-preset-library-close')?.addEventListener('click', () => toggleModal('preset-library-modal', false));

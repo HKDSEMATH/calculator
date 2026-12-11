@@ -40,12 +40,14 @@
       displayDigits: 0,
       baseMode: 'Dec',
       vars: Object.fromEntries(VARIABLES.map((name) => [name, 0])),
+      _dec: Object.create(null),
       stat: []
     };
   }
 
   function clearMemory(state) {
     for (const name of VARIABLES) state.vars[name] = 0;
+    state._dec = Object.create(null);
   }
 
   function clearStat(state) {
@@ -79,19 +81,100 @@
     return { re, im };
   }
 
+  const DEC_PREC = 24;
+
+  function isDec(value) {
+    return !!value && typeof value === 'object' && value.kind === 'dec';
+  }
+
+  function decNormalize(m, e) {
+    if (m === 0n) return { kind: 'dec', m: 0n, e: 0 };
+    const negative = m < 0n;
+    let abs = negative ? -m : m;
+    const digits = abs.toString();
+    if (digits.length > DEC_PREC) {
+      const cut = digits.length - DEC_PREC;
+      const scale = 10n ** BigInt(cut);
+      const quotient = abs / scale;
+      const remainder = abs % scale;
+      abs = remainder * 2n >= scale ? quotient + 1n : quotient;
+      e += cut;
+    }
+    return { kind: 'dec', m: negative ? -abs : abs, e };
+  }
+
+  function decFromString(text) {
+    const clean = String(text).trim().replace(/[ᴇE]/g, 'e').replace(/\(–\)/g, '-').replace(/[–−]/g, '-');
+    const [mantissa, expText] = clean.split('e');
+    const negative = mantissa.startsWith('-');
+    const unsigned = negative ? mantissa.slice(1) : mantissa.startsWith('+') ? mantissa.slice(1) : mantissa;
+    const dot = unsigned.indexOf('.');
+    const digits = (dot < 0 ? unsigned : unsigned.slice(0, dot) + unsigned.slice(dot + 1)) || '0';
+    const fracLen = dot < 0 ? 0 : unsigned.length - dot - 1;
+    const exp = (expText ? Number(expText) : 0) - fracLen;
+    if (!/^\d+$/.test(digits) || !Number.isFinite(exp)) return null;
+    const m = BigInt(digits);
+    return decNormalize(negative ? -m : m, exp);
+  }
+
+  function decFromNumber(value) {
+    if (!Number.isFinite(value)) return null;
+    if (value === 0) return { kind: 'dec', m: 0n, e: 0 };
+    if (Number.isInteger(value) && Math.abs(value) < 1e21) return decNormalize(BigInt(value), 0);
+    return decFromString(value.toPrecision(15));
+  }
+
+  function decToNumber(value) {
+    if (!isDec(value)) return Number(value);
+    if (value.m === 0n) return 0;
+    return Number(`${value.m}e${value.e}`);
+  }
+
+  function toExternal(value) {
+    return isDec(value) ? decToNumber(value) : value;
+  }
+
+  function readVar(state, name) {
+    const cached = state._dec && state._dec[name];
+    if (cached && decToNumber(cached) === state.vars[name]) return cached;
+    return state.vars[name];
+  }
+
+  function storeVar(state, name, value) {
+    state.vars[name] = toExternal(value);
+    if (!state._dec) state._dec = Object.create(null);
+    if (isDec(value)) state._dec[name] = value;
+    else delete state._dec[name];
+  }
+
+  function asDec(value) {
+    if (isDec(value)) return value;
+    if (isFraction(value)) return decDiv(decNormalize(BigInt(value.num), 0), decNormalize(BigInt(value.den), 0));
+    if (typeof value === 'number') return decFromNumber(value);
+    return null;
+  }
+
+  function real(value) {
+    if (isDec(value)) return decToNumber(value);
+    if (isFraction(value)) return value.num / value.den;
+    if (isComplex(value)) return value.re;
+    return Number(value);
+  }
+
   function parts(value) {
     if (isComplex(value)) return [value.re, value.im];
+    if (isDec(value)) return [decToNumber(value), 0];
     if (isFraction(value)) return [value.num / value.den, 0];
     return [Number(value), 0];
   }
 
   function rational(num, den) {
     if (den === 0) throw new Error('Math ERROR');
-    if (!Number.isSafeInteger(num) || !Number.isSafeInteger(den)) return num / den;
+    if (!Number.isSafeInteger(num) || !Number.isSafeInteger(den)) return decDiv(decFromNumber(num), decFromNumber(den));
     if (den < 0) { num = -num; den = -den; }
     const gcd = gcdInt(Math.abs(num), den);
     num /= gcd; den /= gcd;
-    if (Math.abs(num) > 9999999999 || den > 9999) return num / den;
+    if (Math.abs(num) > 9999999999 || den > 9999) return decDiv(decFromNumber(num), decFromNumber(den));
     return { kind: 'frac', num, den };
   }
 
@@ -106,16 +189,76 @@
     return null;
   }
 
-  function real(value) {
-    if (isFraction(value)) return value.num / value.den;
-    if (isComplex(value)) return value.re;
-    return Number(value);
+  function decMsd(da) {
+    if (da.m === 0n) return -Infinity;
+    const len = (da.m < 0n ? -da.m : da.m).toString().length;
+    return da.e + len;
+  }
+
+  function decAdd(da, db) {
+    if (da.m === 0n) return db;
+    if (db.m === 0n) return da;
+    const msdDiff = decMsd(da) - decMsd(db);
+    if (msdDiff > DEC_PREC + 2) return da;
+    if (msdDiff < -(DEC_PREC + 2)) return db;
+    const diff = da.e - db.e;
+    if (diff >= 0) return decNormalize(da.m * (10n ** BigInt(diff)) + db.m, db.e);
+    return decNormalize(da.m + db.m * (10n ** BigInt(-diff)), da.e);
+  }
+
+  function decMul(da, db) {
+    if (da.m === 0n || db.m === 0n) return { kind: 'dec', m: 0n, e: 0 };
+    return decNormalize(da.m * db.m, da.e + db.e);
+  }
+
+  function decDiv(da, db) {
+    if (db.m === 0n) throw new Error('Math ERROR');
+    if (da.m === 0n) return { kind: 'dec', m: 0n, e: 0 };
+    const negative = (da.m < 0n) !== (db.m < 0n);
+    const am = da.m < 0n ? -da.m : da.m;
+    const bm = db.m < 0n ? -db.m : db.m;
+    const shift = Math.max(0, bm.toString().length - am.toString().length) + DEC_PREC + 1;
+    const scaled = am * (10n ** BigInt(shift));
+    const quotient = scaled / bm;
+    const remainder = scaled % bm;
+    const rounded = remainder * 2n >= bm ? quotient + 1n : quotient;
+    return decNormalize(negative ? -rounded : rounded, da.e - db.e - shift);
+  }
+
+  function decCompare(da, db) {
+    if (da.m === 0n && db.m === 0n) return 0;
+    if (da.m <= 0n && db.m > 0n) return -1;
+    if (da.m >= 0n && db.m < 0n) return 1;
+    if (da.m === 0n) return db.m > 0n ? -1 : 1;
+    if (db.m === 0n) return da.m > 0n ? 1 : -1;
+    const msdDiff = decMsd(da) - decMsd(db);
+    if (msdDiff > 0) return da.m > 0n ? 1 : -1;
+    if (msdDiff < 0) return da.m > 0n ? -1 : 1;
+    const diff = da.e - db.e;
+    const lhs = diff >= 0 ? da.m * (10n ** BigInt(diff)) : da.m;
+    const rhs = diff >= 0 ? db.m : db.m * (10n ** BigInt(-diff));
+    return lhs < rhs ? -1 : (lhs > rhs ? 1 : 0);
+  }
+
+  function decRoundDigits(da, digits) {
+    const targetExp = -digits;
+    if (da.m === 0n || da.e >= targetExp) return da;
+    const cut = targetExp - da.e;
+    if (cut > DEC_PREC + 2) return { kind: 'dec', m: 0n, e: 0 };
+    const scale = 10n ** BigInt(cut);
+    const abs = da.m < 0n ? -da.m : da.m;
+    const q = abs / scale;
+    const rem = abs % scale;
+    const rounded = rem * 2n >= scale ? q + 1n : q;
+    return decNormalize(da.m < 0n ? -rounded : rounded, targetExp);
   }
 
   function add(a, b) {
     if (isComplex(a) || isComplex(b)) { const [ar, ai] = parts(a), [br, bi] = parts(b); return complex(ar + br, ai + bi); }
     const af = fractionParts(a), bf = fractionParts(b);
     if (af && bf && (isFraction(a) || isFraction(b))) return rational(af[0] * bf[1] + bf[0] * af[1], af[1] * bf[1]);
+    const da = asDec(a), db = asDec(b);
+    if (da && db) return decAdd(da, db);
     return real(a) + real(b);
   }
 
@@ -123,6 +266,8 @@
     if (isComplex(a) || isComplex(b)) { const [ar, ai] = parts(a), [br, bi] = parts(b); return complex(ar - br, ai - bi); }
     const af = fractionParts(a), bf = fractionParts(b);
     if (af && bf && (isFraction(a) || isFraction(b))) return rational(af[0] * bf[1] - bf[0] * af[1], af[1] * bf[1]);
+    const da = asDec(a), db = asDec(b);
+    if (da && db) return decAdd(da, { kind: 'dec', m: -db.m, e: db.e });
     return real(a) - real(b);
   }
 
@@ -130,6 +275,8 @@
     if (isComplex(a) || isComplex(b)) { const [ar, ai] = parts(a), [br, bi] = parts(b); return complex(ar * br - ai * bi, ar * bi + ai * br); }
     const af = fractionParts(a), bf = fractionParts(b);
     if (af && bf && (isFraction(a) || isFraction(b))) return rational(af[0] * bf[0], af[1] * bf[1]);
+    const da = asDec(a), db = asDec(b);
+    if (da && db) return decMul(da, db);
     return real(a) * real(b);
   }
 
@@ -142,10 +289,13 @@
     const af = fractionParts(a), bf = fractionParts(b);
     if (real(b) === 0) throw new Error('Math ERROR');
     if (af && bf && (isFraction(a) || isFraction(b))) return rational(af[0] * bf[1], af[1] * bf[0]);
+    const da = asDec(a), db = asDec(b);
+    if (da && db) return decDiv(da, db);
     return real(a) / real(b);
   }
 
   function negate(value) {
+    if (isDec(value)) return { kind: 'dec', m: -value.m, e: value.e };
     if (isComplex(value)) return complex(-value.re, -value.im);
     if (isFraction(value)) return rational(-value.num, value.den);
     return -Number(value);
@@ -285,8 +435,8 @@
     const angle = angleToRadians(re, state);
     if (name === 'Abs') return isComplex(x) ? Math.hypot(re, im) : Math.abs(re);
     if (name === 'arg') return radiansToAngle(Math.atan2(im, re), state);
-    if (name === 'Conjg') return complex(re, -im);
-    if (name === 'ReP') return re;
+    if (name === 'Conjg') return isComplex(x) ? complex(re, -im) : x;
+    if (name === 'ReP') return isComplex(x) ? re : x;
     if (name === 'ImP') return im;
     if (name === 'Pol') {
       const y = real(args[1]);
@@ -302,6 +452,10 @@
       return xVal;
     }
     if (name === 'Rnd') {
+      if (!isComplex(x) && state.displayMode === 'Fix') {
+        const dec = asDec(x);
+        if (dec) return decRoundDigits(dec, state.displayDigits);
+      }
       const round = (part) => {
         if (state.displayMode === 'Fix' || state.displayMode === 'Sci') {
           const scale = 10 ** state.displayDigits;
@@ -364,19 +518,20 @@
       if (this.take('→')) {
         const target = this.tokens[this.i++];
         if (!target || !['A', 'B', 'C', 'D', 'X', 'Y', 'M'].includes(target.text)) throw this.fail();
-        this.state.vars[target.text] = value;
-        this.state.vars.Ans = value;
+        storeVar(this.state, target.text, value);
+        storeVar(this.state, 'Ans', value);
       }
       const memory = this.peek();
       if (memory && ['M+', 'M-', 'M−', 'M−'].includes(memory.text)) {
         this.i++;
         const delta = value;
-        this.state.vars.M = memory.text === 'M+' ? add(this.state.vars.M, delta) : subtract(this.state.vars.M, delta);
-        this.state.vars.Ans = delta;
+        const currentM = readVar(this.state, 'M');
+        storeVar(this.state, 'M', memory.text === 'M+' ? add(currentM, delta) : subtract(currentM, delta));
+        storeVar(this.state, 'Ans', delta);
       }
       if (this.i < this.tokens.length) throw this.fail(this.i);
-      this.state.vars.Ans = value;
-      return value;
+      storeVar(this.state, 'Ans', value);
+      return toExternal(value);
     }
 
     parseBitwise() {
@@ -399,8 +554,14 @@
           if (!['=', '≠'].includes(op)) throw new Error('Math ERROR');
           value = Number(op === '=' ? ar === br && ai === bi : ar !== br || ai !== bi);
         } else {
-          const a = real(value), b = real(right);
-          value = Number(op === '=' ? a === b : op === '≠' ? a !== b : op === '>' ? a > b : op === '≥' ? a >= b : op === '<' ? a < b : a <= b);
+          const da = asDec(value), db = asDec(right);
+          if (da && db) {
+            const cmp = decCompare(da, db);
+            value = Number(op === '=' ? cmp === 0 : op === '≠' ? cmp !== 0 : op === '>' ? cmp > 0 : op === '≥' ? cmp >= 0 : op === '<' ? cmp < 0 : cmp <= 0);
+          } else {
+            const a = real(value), b = real(right);
+            value = Number(op === '=' ? a === b : op === '≠' ? a !== b : op === '>' ? a > b : op === '≥' ? a >= b : op === '<' ? a < b : a <= b);
+          }
         }
       }
       return value;
@@ -524,7 +685,10 @@
       if (text === '10^(') {
         const exponent = this.parseBitwise();
         this.take(')');
-        return typeof exponent === 'number' ? 10 ** exponent : complexPow(10, exponent);
+        if (isComplex(exponent)) return complexPow(10, exponent);
+        const expVal = real(exponent);
+        if (Number.isInteger(expVal) && Math.abs(expVal) <= 100) return decNormalize(1n, expVal);
+        return 10 ** expVal;
       }
       if (text === 'e^(') {
         const exponent = this.parseBitwise();
@@ -535,7 +699,10 @@
         return this.parseFunction(text.slice(0, -1), true);
       }
       if (FUNCTION_NAMES.includes(text)) return this.parseFunction(text, false);
-      if (token.kind === 'number') return Number(text.replace(/[ᴇE]/g, 'e').replace(/\(–\)/g, '-').replace(/[–−]/g, '-'));
+      if (token.kind === 'number') {
+        const parsed = decFromString(text);
+        return parsed || Number(text.replace(/[ᴇE]/g, 'e').replace(/\(–\)/g, '-').replace(/[–−]/g, '-'));
+      }
       if (text === '(') {
         const value = this.parseBitwise();
         this.take(')');
@@ -552,7 +719,7 @@
         }
         const exponent = this.tokens[this.i++];
         if (!exponent || exponent.kind !== 'number' || !/^\d+$/.test(exponent.text)) throw this.fail();
-        return 10 ** (sign * Number(exponent.text));
+        return decNormalize(1n, sign * Number(exponent.text));
       }
       if (text === 'i') {
         if (this.state.mode !== 'CMPLX') throw this.fail();
@@ -575,7 +742,7 @@
         return this.parsePrimary();
       }
       if (STAT_NAMES.has(text)) return statValue(text, this.state);
-      if (text === 'Ans' || ['A', 'B', 'C', 'D', 'X', 'Y', 'M'].includes(text)) return this.state.vars[text];
+      if (text === 'Ans' || ['A', 'B', 'C', 'D', 'X', 'Y', 'M'].includes(text)) return readVar(this.state, text);
       if (token.kind === 'base') {
         if (this.state.mode !== 'BASE') throw this.fail();
         return parseInt(text, BASES[this.state.baseMode] || 10);
@@ -612,9 +779,10 @@
     if (first === 'ClrMemory') { clearMemory(state); return 0; }
     if (first === 'ClrStat') { clearStat(state); return 0; }
     if (first === 'M+' || first === 'M-' || first === 'M−') {
-      const delta = state.vars.Ans;
-      state.vars.M = first === 'M+' ? add(state.vars.M, delta) : subtract(state.vars.M, delta);
-      return delta;
+      const delta = readVar(state, 'Ans');
+      const currentM = readVar(state, 'M');
+      storeVar(state, 'M', first === 'M+' ? add(currentM, delta) : subtract(currentM, delta));
+      return toExternal(delta);
     }
     if (['Fix', 'Sci', 'Norm'].includes(first)) {
       const digitsToken = tokens[1];

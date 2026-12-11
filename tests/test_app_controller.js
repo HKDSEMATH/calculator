@@ -587,7 +587,7 @@ function testErrorReplayReturnsToTheFailure() {
 
 function testSessionLogRows() {
   const ids = ['keystroke-log', 'keystroke-last', 'btn-log-pause', 'btn-log-break', 'btn-log-latest',
-    'btn-log-delete-last', 'btn-log-undo', 'btn-log-clear', 'chk-log-autoclear', 'chk-log-syncdel'];
+    'btn-log-delete-last', 'btn-log-undo', 'btn-log-clear', 'chk-log-autoclear'];
   const { app, elements } = makeInteractionApp(ids);
   const model = app.model;
   const click = (id) => elements.get(id).dispatch('click');
@@ -637,7 +637,6 @@ function testSessionLogRows() {
   toggle('chk-log-autoclear', false);
 
   app.pressKey('AC'); click('btn-log-clear');
-  toggle('chk-log-syncdel', true);
   app.pressKey('sin');
   assert.equal(model.buffer, 'sin(');
   for (let i = 0; i < 3; i++) app.pressKey('DEL');
@@ -648,7 +647,6 @@ function testSessionLogRows() {
 
   app.pressKey('1'); app.pressKey('2'); app.pressKey('REPLAY_LEFT'); app.pressKey('DEL');
   assert.deepEqual(rowIds().flat().at(-1), 'DEL', 'a DEL away from the end of the line is logged as a key');
-  toggle('chk-log-syncdel', false);
 
   const plain = new FakeElement(); plain.dataset.key = '8';
   app.pressKey('8', plain);
@@ -662,7 +660,7 @@ function testSessionLogRows() {
 
 function testOnButtonClearsEverything() {
   const ids = ['keystroke-log', 'keystroke-last', 'btn-log-pause', 'btn-log-break', 'btn-log-latest',
-    'btn-log-delete-last', 'btn-log-undo', 'btn-log-clear', 'chk-log-autoclear', 'chk-log-syncdel',
+    'btn-log-delete-last', 'btn-log-undo', 'btn-log-clear', 'chk-log-autoclear',
     'teaching-hint-card', 'quick-test-input', 'quick-test-output'];
   const { app, elements } = makeInteractionApp(ids);
   const model = app.model;
@@ -671,6 +669,8 @@ function testOnButtonClearsEverything() {
   for (const key of ['1', 'add', '2', 'EXE']) app.pressKey(key);
   assert.ok(model.logRows.length > 0, 'the key log has content before ON');
   model.state.vars.A = 42;
+  model.state.vars.M = 7;
+  model.state.vars.Ans = 9;
   model.state.mode = 'SD';
   model.logPaused = true;
   model.shifted = true;
@@ -691,7 +691,9 @@ function testOnButtonClearsEverything() {
   assert.equal(elements.get('lcd-top').textContent, '\u00a0');
   assert.equal(elements.get('lcd-bottom').textContent, '0.');
   assert.equal(model.state.mode, 'COMP', 'ON returns the calculator to COMP');
-  assert.equal(model.state.vars.A, 0, 'ON clears variable memory');
+  assert.equal(model.state.vars.A, 42, 'ON preserves variable memory');
+  assert.equal(model.state.vars.M, 7, 'ON preserves M');
+  assert.equal(model.state.vars.Ans, 9, 'ON preserves Ans');
   assert.equal(model.shifted, false);
   assert.equal(model.alpha, false);
   assert.equal(model.logPaused, false, 'ON resumes the log');

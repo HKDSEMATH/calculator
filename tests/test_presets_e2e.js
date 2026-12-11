@@ -61,7 +61,7 @@ for (const expected of SOURCE_CATALOG) {
   assert.equal(preset.bytes, expected.bytes, `${expected.id} recomputed bytes follow the source program`);
 }
 
-const coreIds = ['P1', 'P3', 'P5', 'P8', 'P11', 'Z-1', 'Z-3'];
+const coreIds = ['P1', 'P3', 'P4', 'P5', 'P8', 'P11', 'Z-1', 'Z-3'];
 const exercised = new Set();
 const failures = [];
 for (const id of coreIds) {
@@ -92,7 +92,21 @@ for (const id of coreIds) {
   }
 }
 
-assert.ok(exercised.size >= 7, `expected real end-to-end cases for at least 7 core presets; got ${[...exercised].join(', ')}`);
+assert.ok(exercised.size >= 8, `expected real end-to-end cases for at least 8 core presets; got ${[...exercised].join(', ')}`);
 assert.deepEqual(failures, [], `school program regressions:\n${JSON.stringify(failures, null, 2)}`);
+
+// P4 must also cover all 4-constraint vertex pairs (including 1st & 4th constraint intersection).
+{
+  const p4 = presetById.get('P4');
+  assert.match(p4.inputGuide, /Objective.*first/i, 'P4 guide must tell users to enter the objective first');
+  assert.match(p4.inputGuide, /ax\+by\+c\s*≤\s*0/i, 'P4 guide must document ax+by+c <= 0');
+  const fourIneq = Interpreter.runBatch(
+    p4.code, p4.mode, p4.angleUnit,
+    ['8', '-6', '11', '-1', '0', '0', '0', '-1', '0', '1', '0', '-2', '0', '1', '-2']
+  );
+  assert.equal(fourIneq.ok, true);
+  assert.deepEqual(fourIneq.outputs, ['-1']);
+  assert.equal(fourIneq.finalAns, '27');
+}
 
 console.log(`School preset end-to-end tests passed (${SCHOOL_PRESETS.length} presets; ${exercised.size} core programs).`);

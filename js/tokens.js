@@ -147,7 +147,7 @@
     if (signAt >= code.length || !'+-−'.includes(code[signAt])) return null;
     const afterAt = skipSpace(code, signAt + 1);
     const after = code[afterAt] || '';
-    if (after && (/[A-Za-z0-9]/.test(after) || '().,eiπ'.includes(after))) return null;
+    if (after && (/[A-Za-z0-9]/.test(after) || '().,eiπᴇ'.includes(after))) return null;
     return { text: `M${code[signAt]}`, size: 1, kind: 'command', end: signAt + 1 };
   }
 

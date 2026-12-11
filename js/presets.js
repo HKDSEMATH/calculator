@@ -48,8 +48,8 @@
     preset(
       "P4", "Linear Programming", "SD", 'Deg',
       "ClrStat:For 1→X To 5:A→M:B→A:C→B:D→C:.1→D:?→D:D=.1⇒Break:?→Y:ᴇ4D+Y→D:?→Y:D−Y%%→D:Next:Fix 0:ᴇ4M→M:While M≥Rnd(M:Rnd(B%%→Y:YRnd(A)−Rnd(A%%)Rnd(B→X:If X:Then X⁻¹(AY−BRnd(A%%→Y:X⁻¹(BRnd(A)−ARnd(B→X:C+ᴇ−7≥Rnd(C%%)X+YRnd(C⇒D+ᴇ−7≥Rnd(D%%)X+YRnd(D⇒ᴇ4(Rnd(M÷ᴇ8)X+Rnd(M%%)Y)−Rnd(MDT:IfEnd:B→X:C→B:X→C:M+9%→M:If 50M=Rnd(50M:Then A→X:C→A:D→C:X→D:IfEnd:WhileEnd:Norm 1:minX◢maxX",
-      "Enter the five coefficient triples from the worksheet in order (four constraint slots and the objective slot); the program performs a randomized search and displays minX then maxX.",
-      []
+      "Enter the Objective function (p, q, r for px+qy+r) FIRST, then up to 4 constraints (a, b, c for ax+by+c ≤ 0). With only 3 constraints, press EXE at the 5th D? prompt (or append 0.1 in Quick Batch Test).",
+      [{"name": "HKDSE 17-P2-Q37: 8x-6y+11 on x-11<=0, -4x-5y+19<=0, 7x-6y+11<=0", "inputs": ["8", "-6", "11", "1", "0", "-11", "-4", "-5", "19", "7", "-6", "11", "0.1"], "expectedOutputs": ["1"], "expectedFinalAns": "11"}]
     ),
     preset(
       "P5", "Polynomial Division Deg 3+4", "COMP", 'Deg',

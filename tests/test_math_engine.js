@@ -223,4 +223,15 @@ resultNumber('πr', radianPi, 180, 1e-9);
 const radianPiRad = Engine.createState('COMP', 'Rad');
 close(numeric(run('πr', radianPiRad).value), Math.PI, 1e-9);
 
+// Casio 15-digit decimal (BCD-style) arithmetic avoids binary64 drift in M+9%→M and 50M=Rnd(50M).
+{
+  const bcd = Engine.createState('SD');
+  run('Fix 0', bcd);
+  bcd.vars.M = 799939989;
+  for (let i = 0; i < 4; i++) run('M+9%→M', bcd);
+  assert.equal(bcd.vars.M, 799939989.36);
+  assert.equal(numeric(run('50M=Rnd(50M)', bcd).value), 1);
+  run('Norm 1', bcd);
+}
+
 console.log('All expression-engine tests passed.');

@@ -160,4 +160,10 @@ assert.ok(Tokens.SYMBOL_PALETTE.some((symbol) => symbol.insert === 'ʳ'),
     Tokens.SYMBOL_PALETTE.length, 'no duplicate entries within a category');
 }
 
+assert.deepEqual(
+  Tokens.tokenize('M+ᴇ(–)3').map((token) => token.text),
+  ['M', '+', 'ᴇ', '(–)', '3'],
+  'M+ followed by EXP tokenises as M plus EXP'
+);
+
 console.log('All tokenization and compliance tests passed.');
