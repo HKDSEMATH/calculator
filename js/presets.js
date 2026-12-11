@@ -25,7 +25,7 @@
     };
   }
 
-  // Legacy V1 school presets (kept for the calculatorLW snapshot and regression tests).
+  // Legacy school presets (V2 of the picker; kept for regression tests).
   const SCHOOL_PRESETS = [
     preset(
       "P1", "Simultaneous Equations, Quadratic & Completing the Square", "CMPLX", 'Deg',

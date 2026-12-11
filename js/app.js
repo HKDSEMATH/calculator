@@ -29,9 +29,9 @@
     return String(text == null ? '' : text).split(/[\n,]/).map((part) => part.trim()).filter(Boolean);
   }
 
-  function formatValue(value, engine, state, fraction = false) {
+  function formatValue(value, engine, state, fraction = false, fractionStyle = 'mixed') {
     if (!engine || typeof engine.formatValue !== 'function') return String(value);
-    return engine.formatValue(value, state, fraction);
+    return engine.formatValue(value, state, fraction, fractionStyle);
   }
 
   function start(doc) {
@@ -65,6 +65,7 @@
       historyIndex: 0,
       lastResult: null,
       showFraction: true,
+      fractionStyle: 'mixed',
       complexDisplay: 'rect',
       shifted: false,
       alpha: false,
@@ -301,7 +302,7 @@
     function renderResult(value, preferredText) {
       if (preferredText != null) setText(lcdBottom, preferredText);
       else {
-        const formatted = formatValue(value, Engine, model.state, model.showFraction);
+        const formatted = formatValue(value, Engine, model.state, model.showFraction, model.fractionStyle);
         setText(lcdBottom, formatted === '0' ? '0.' : formatted);
       }
       updateWatcher();
@@ -537,6 +538,7 @@
       model.historyIndex = 0;
       model.lastResult = null;
       model.showFraction = true;
+      model.fractionStyle = 'mixed';
       model.complexDisplay = 'rect';
       model.shifted = false;
       model.alpha = false;
@@ -737,6 +739,8 @@
         recordHistory();
         const result = Engine.evaluateExpression(expr, model.state);
         model.lastResult = result;
+        model.showFraction = false;
+        model.fractionStyle = 'mixed';
         model.complexDisplay = 'rect';
         model.buffer = '';
         model.cursor = 0;
@@ -1428,10 +1432,17 @@
         return;
       }
       if (key === 'ab/c') {
-        if (model.lastResult && model.lastResult.fractionFormatted) {
-          model.showFraction = !model.showFraction;
-          renderResult(model.lastResult.value, model.showFraction ? model.lastResult.fractionFormatted : model.lastResult.formatted);
+        if (!model.buffer && model.lastResult?.fractionFormatted) {
+          if (model.shifted) model.showFraction = !model.showFraction;
+          else if (model.showFraction && model.fractionStyle === 'improper') model.fractionStyle = 'mixed';
+          else {
+            model.showFraction = true;
+            model.fractionStyle = 'improper';
+          }
+          renderResult(model.lastResult.value);
         } else insertText('┘');
+        model.shifted = false;
+        displayIndicators();
         return;
       }
       if (/^VAR:/.test(key)) {
@@ -1506,9 +1517,9 @@
         model.shifted = false;
         if (['sin', 'cos', 'tan'].includes(key)) model.hyp = false;
         if (action === 'fraction') {
-          if (model.lastResult?.fractionFormatted) {
+          if (!model.buffer && model.lastResult?.fractionFormatted) {
             model.showFraction = !model.showFraction;
-            renderResult(model.lastResult.value, model.showFraction ? model.lastResult.fractionFormatted : model.lastResult.formatted);
+            renderResult(model.lastResult.value);
           } else insertText('┘');
         } else if (action) insertText(action);
         displayIndicators();

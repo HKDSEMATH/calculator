@@ -13,7 +13,7 @@ There is one site, <https://hkdsemath.github.io/calculator/>. Opening it shows a
 
 Both versions hold 15 programs; they differ in content, not in count. Each version has its own URL that opens it directly and can be bookmarked: <https://hkdsemath.github.io/calculator/?lib=v1> and <https://hkdsemath.github.io/calculator/?lib=v2>. Plain <https://hkdsemath.github.io/calculator/> always shows the picker.
 
-<https://hkdsemath.github.io/calculatorLW/> is frozen: it is no longer updated and is kept only for history.
+<https://hkdsemath.github.io/calculatorLW/> has been retired: that project site is deleted, and <https://hkdsemath.pages.dev/calculatorLW/> serves a short pointer to the picker.
 
 ## Languages
 

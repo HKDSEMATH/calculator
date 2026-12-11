@@ -319,6 +319,33 @@ function testFx50FaceplateAndShiftAlphaShortcuts() {
   }
 }
 
+function testFractionKeyShowsImproperFraction() {
+  const { app, elements } = makeInteractionApp();
+  const bottom = () => elements.get('lcd-bottom').textContent;
+  app.pressKey('7');
+  app.pressKey('ab/c');
+  app.pressKey('3');
+  assert.equal(app.model.buffer, '7┘3');
+  app.pressKey('EXE');
+  assert.equal(app.model.showFraction, false, 'a fresh result starts in decimal view');
+  const decimal = bottom();
+  app.pressKey('ab/c');
+  assert.equal(bottom(), '7┘3', 'a b/c shows the improper fraction first');
+  app.pressKey('ab/c');
+  assert.equal(bottom(), '2┘1┘3', 'the next press shows the mixed number');
+  app.pressKey('ab/c');
+  assert.equal(bottom(), '7┘3', 'then back to the improper fraction');
+  app.pressKey('SHIFT');
+  app.pressKey('ab/c');
+  assert.equal(bottom(), decimal, 'SHIFT+a b/c (d/c) toggles back to the decimal');
+  app.pressKey('SHIFT');
+  app.pressKey('ab/c');
+  assert.equal(bottom(), '7┘3', 'd/c returns to the last fraction form');
+  app.pressKey('AC');
+  app.pressKey('ab/c');
+  assert.equal(app.model.buffer, '┘', 'with no result the key still inserts a fraction bar');
+}
+
 function testKeySoundAudio() {
   const record = { contexts: 0, oscillators: [], gains: [], resumes: 0 };
   class FakeGainParam {
@@ -893,6 +920,7 @@ testControllerRegressions().then(() => {
   testComplexModeInsertsIWithEngKey();
   testSessionLogCap();
   testFx50FaceplateAndShiftAlphaShortcuts();
+  testFractionKeyShowsImproperFraction();
   testPresetLibraryOneClickInjection();
   testProgramLibraryCatalog();
   testProgramLibraryP5CircleLine();

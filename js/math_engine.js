@@ -339,8 +339,8 @@
     return text.replace(/0+$/, '').replace(/\.$/, '');
   }
 
-  function formatValue(value, state, asFraction = false) {
-    if (asFraction && isFraction(value)) return formatFraction(value.num, value.den);
+  function formatValue(value, state, asFraction = false, fractionStyle = 'mixed') {
+    if (asFraction && isFraction(value)) return formatFraction(value.num, value.den, fractionStyle === 'improper');
     if (state.mode === 'BASE' && !isComplex(value)) {
       const n = Math.trunc(real(value)) | 0;
       return (n >>> 0).toString(BASES[state.baseMode] || 10).toUpperCase();
@@ -355,13 +355,14 @@
     return formatReal(isFraction(value) ? value.num / value.den : Number(value), state);
   }
 
-  function formatFraction(num, den) {
+  function formatFraction(num, den, improper = false) {
     if (den < 0) { num = -num; den = -den; }
     const sign = num < 0 ? '−' : '';
     num = Math.abs(num);
     const whole = Math.floor(num / den), rem = num % den;
-    if (whole && rem) return `${sign}${whole}┘${rem}┘${den}`;
-    if (whole) return `${sign}${whole}`;
+    if (!rem) return `${sign}${whole}`;
+    if (improper) return `${sign}${num}┘${den}`;
+    if (whole) return `${sign}${whole}┘${rem}┘${den}`;
     return `${sign}${rem}┘${den}`;
   }
 
